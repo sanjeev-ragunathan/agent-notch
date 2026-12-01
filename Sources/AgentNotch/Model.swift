@@ -73,10 +73,21 @@ struct Session: Identifiable, Equatable {
     var subagents: Set<String> = []
     var host = HostInfo()
 
+    /// The session's own name (Claude Code titles each session), if known.
+    var title: String?
+
+    /// Folder the session runs in.
     var project: String {
         let p = URL(fileURLWithPath: cwd).lastPathComponent
-        return p.isEmpty ? (name ?? "session") : p
+        return p.isEmpty ? "session" : p
     }
+    /// What the UI shows: the session's name, falling back to its folder.
+    var displayName: String {
+        guard let t = (title ?? name)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return project }
+        return t.count > 42 ? String(t.prefix(41)) + "…" : t
+    }
+    /// The folder, only when it adds information beyond the name.
+    var folderHint: String? { displayName == project ? nil : project }
     /// "Since you": time of your last message, with sensible fallbacks.
     var sinceYou: Date? { lastPromptAt ?? registryStatusAt ?? startedAt }
 

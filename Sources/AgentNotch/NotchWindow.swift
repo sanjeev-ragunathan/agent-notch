@@ -33,6 +33,7 @@ final class NotchWindowController {
     }
 
     func show() {
+        if let old = panel { NotchSpace.shared.detach(old) }
         panel?.orderOut(nil)
         panel = nil
         guard let screen = targetScreen() else { return }
@@ -69,6 +70,7 @@ final class NotchWindowController {
         host.frame = NSRect(origin: .zero, size: size)
         p.contentView = host
         p.orderFrontRegardless()
+        if settings.stayOnSpaces { NotchSpace.shared.attach(p) }
         panel = p
         installMonitors()
     }

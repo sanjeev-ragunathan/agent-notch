@@ -7,7 +7,19 @@ import Foundation
 struct LimitWindow: Equatable {
     var usedPercent: Double
     var resetsAt: Date?
-    var leftPercent: Int { max(0, min(100, Int((100 - usedPercent).rounded()))) }
+    /// The saved number is from before the window reset: a new window has started at 0%.
+    var hasReset = false
+    var used: Int { max(0, min(100, Int(usedPercent.rounded()))) }
+    var leftPercent: Int { 100 - used }
+
+    /// "resets 5:30 PM", "resets Thu 10:00 AM", or "new window started".
+    var resetText: String {
+        if hasReset { return "new window started" }
+        guard let r = resetsAt else { return "" }
+        let f = DateFormatter()
+        f.dateFormat = Calendar.current.isDateInToday(r) ? "h:mm a" : (r.timeIntervalSinceNow < 6 * 86400 ? "EEE h:mm a" : "MMM d")
+        return "resets \(f.string(from: r))"
+    }
 }
 
 struct Limits: Equatable {
@@ -21,9 +33,12 @@ struct Limits: Equatable {
         let b = fromClaudeCache()
         let pick = [a, b].compactMap { $0 }.max { ($0.asOf ?? .distantPast) < ($1.asOf ?? .distantPast) }
         var l = pick ?? Limits()
-        // Drop windows whose reset time has passed: the number is stale.
-        if let r = l.fiveHour?.resetsAt, r < Date() { l.fiveHour = nil }
-        if let r = l.weekly?.resetsAt, r < Date() { l.weekly = nil }
+        // Past its reset time the saved number is stale: a fresh window started at 0% used.
+        for kp in [\Limits.fiveHour, \Limits.weekly] {
+            if let w = l[keyPath: kp], let r = w.resetsAt, r < Date() {
+                l[keyPath: kp] = LimitWindow(usedPercent: 0, resetsAt: nil, hasReset: true)
+            }
+        }
         return l
     }
 

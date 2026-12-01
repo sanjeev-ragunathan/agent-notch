@@ -15,8 +15,8 @@ enum BarItem: String, CaseIterable, Identifiable, Codable {
         case .attn: return "Who needs you"
         case .tokens: return "Tokens all-time"
         case .today: return "Tokens today"
-        case .h5: return "5-hour left"
-        case .wk: return "Weekly left"
+        case .h5: return "5-hour used"
+        case .wk: return "Weekly used"
         case .cpu: return "CPU"
         case .gpu: return "GPU"
         case .beads: return "Beads (one per session)"
@@ -47,6 +47,10 @@ final class AppSettings: ObservableObject {
     @Published var newTokensOnly: Bool { didSet { save("newTokensOnly", newTokensOnly) } }
     @Published var sound: Bool { didSet { save("sound", sound) } }
     @Published var externalDisplays: Bool { didSet { save("externalDisplays", externalDisplays) } }
+    /// Keep the notch visible while swiping between Spaces / full-screen apps.
+    @Published var stayOnSpaces: Bool { didSet { save("stayOnSpaces", stayOnSpaces) } }
+    /// Minutes a finished session stays in "Needs you"; 0 = until you open it or reply.
+    @Published var doneClearsAfter: Int { didSet { save("doneClearsAfter", doneClearsAfter) } }
 
     private init() {
         let d = UserDefaults.standard
@@ -66,6 +70,8 @@ final class AppSettings: ObservableObject {
         newTokensOnly = d.object(forKey: "newTokensOnly") as? Bool ?? false
         sound = d.object(forKey: "sound") as? Bool ?? false
         externalDisplays = d.object(forKey: "externalDisplays") as? Bool ?? true
+        stayOnSpaces = d.object(forKey: "stayOnSpaces") as? Bool ?? true
+        doneClearsAfter = d.object(forKey: "doneClearsAfter") as? Int ?? 0
     }
 
     private func save(_ key: String, _ value: Any) { d.set(value, forKey: key) }

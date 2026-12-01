@@ -219,7 +219,21 @@ private struct GeneralPane: View {
                     Text("Use on Macs without a notch")
                     Text("Shows a small pill at the top centre of the main display.")
                 }
+                Toggle(isOn: $settings.stayOnSpaces) {
+                    Text("Stay visible while switching Spaces")
+                    Text("Keeps the notch in place when you swipe between desktops or full-screen apps, like the menu bar. Uses a private macOS feature; turn off if anything looks wrong.")
+                }
                 LabeledContent("Toggle panel", value: "⌥⌘N")
+            }
+            Section {
+                Picker(selection: $settings.doneClearsAfter) {
+                    Text("Until I open it or reply").tag(0)
+                    Text("30 minutes").tag(30)
+                    Text("2 hours").tag(120)
+                } label: {
+                    Text("Keep finished sessions in Needs you")
+                    Text("A session that finished stays in Needs you so you know to take a look.")
+                }
             }
             Section("Claude Code connection") {
                 LabeledContent("Hooks", value: hooks ? "Installed" : "Not installed")

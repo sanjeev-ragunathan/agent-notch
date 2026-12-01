@@ -34,8 +34,6 @@ final class SessionStore: ObservableObject {
     private var tickCount = 0
     private var noteUntil = Date.distantPast
 
-    /// A "done" session that you haven't answered for this long is shown as idle.
-    let doneTimeout: TimeInterval = 30 * 60
 
     func start() {
         statsCache = StatsCache.read()
@@ -69,9 +67,10 @@ final class SessionStore: ObservableObject {
         }
         if tickCount % 15 == 0 { let l = Limits.read(); if l != limits { limits = l } }
         if tickCount % 600 == 0 { statsCache = StatsCache.read(); recomputeTotals() }
-        // Long-unanswered "done" sessions settle to idle.
-        for (id, s) in sessions where s.state == .waiting && s.waitKind == .done {
-            if let since = s.waitingSince, date.timeIntervalSince(since) > doneTimeout {
+        // Optionally, finished sessions you haven't opened settle to idle after a while (Settings).
+        let clearAfter = TimeInterval(settings.doneClearsAfter * 60)
+        for (id, s) in sessions where clearAfter > 0 && s.state == .waiting && s.waitKind == .done {
+            if let since = s.waitingSince, date.timeIntervalSince(since) > clearAfter {
                 sessions[id]?.state = .idle
                 sessions[id]?.waitKind = nil
             }
@@ -135,22 +134,33 @@ final class SessionStore: ObservableObject {
         let entries = Registry.read()
         var live = Set<String>()
         var next = sessions
-        defer { if next != sessions { sessions = next } } // publish only real changes
+        var finished: [Session] = []
         for e in entries {
             live.insert(e.sessionId)
             var s = next[e.sessionId] ?? Session(id: e.sessionId)
             if !e.cwd.isEmpty { s.cwd = e.cwd }
             s.name = e.name; s.entrypoint = e.entrypoint; s.pid = e.pid
+            if let n = e.name, !n.isEmpty { s.title = n }
             s.startedAt = e.startedAt; s.registryStatus = e.status; s.registryStatusAt = e.statusAt
             s.inRegistry = true
-            if s.lastHookAt == nil {
-                // No hook seen yet for this session: trust the registry.
-                if e.status == "busy" { s.state = .working; if s.activity == "idle" { s.activity = "working" } }
-                else if s.state == .working { s.state = .idle; s.activity = "idle" }
-            } else if let at = e.statusAt, let hookAt = s.lastHookAt, at > hookAt.addingTimeInterval(3) {
-                // Registry is newer than our last hook (a hook may have been missed).
-                if e.status == "busy", s.state != .working { s.state = .working; s.waitKind = nil }
-                if e.status == "idle", s.state == .working { s.state = .idle; s.activity = "idle" }
+            // Use the registry when no hook has reported this session, or when it is newer than the last hook.
+            let registryIsNewer: Bool = {
+                guard let hookAt = s.lastHookAt else { return true }
+                guard let at = e.statusAt else { return false }
+                return at > hookAt.addingTimeInterval(3)
+            }()
+            if registryIsNewer {
+                if e.status == "busy" {
+                    if s.state != .working {
+                        s.state = .working; s.waitKind = nil
+                        if s.activity == "idle" { s.activity = "working" }
+                        s.lastPromptAt = e.statusAt ?? Date() // it started working because you sent something
+                    }
+                } else if s.state == .working {
+                    // busy → idle: it finished. That needs a look from you.
+                    s.state = .waiting; s.waitKind = .done; s.waitingSince = e.statusAt ?? Date(); s.activity = "idle"
+                    finished.append(s)
+                }
             }
             next[e.sessionId] = s
         }
@@ -158,6 +168,8 @@ final class SessionStore: ObservableObject {
             if s.inRegistry && !live.contains(id) { next[id] = nil; continue }
             if !s.inRegistry, let t = s.lastHookAt, Date().timeIntervalSince(t) > 6 * 3600 { next[id] = nil }
         }
+        if next != sessions { sessions = next } // publish only real changes
+        for s in finished { announce(s, celebrate: true) }
     }
 
     // MARK: - Hook events (primary source)
@@ -177,6 +189,7 @@ final class SessionStore: ObservableObject {
         let before = s.state
         s.lastHookAt = ev.time
         if let cwd = ev.cwd, !cwd.isEmpty { s.cwd = cwd }
+        if let t = ev.json["session_title"] as? String, !t.isEmpty { s.title = t }
         if ev.host.termProgram != nil || ev.host.bundleId != nil { s.host = ev.host }
 
         switch ev.name {
@@ -248,12 +261,24 @@ final class SessionStore: ObservableObject {
     }
     func session(_ id: String?) -> Session? { id.flatMap { sessions[$0] } }
 
+    /// Jump to a session. Opening a finished one counts as having seen it, so it leaves "Needs you".
+    func open(_ s: Session) {
+        SessionOpener.open(s)
+        if var cur = sessions[s.id], cur.state == .waiting, cur.waitKind == .done {
+            cur.state = .idle; cur.waitKind = nil
+            sessions[s.id] = cur
+        }
+        if focusId == s.id { focusId = nil }
+        setOpen(false)
+    }
+
     /// Used by the demo mode to show what the app looks like with activity.
     func injectDemo() {
         let names = ["agent-notch", "initium-web", "api-gateway", "brain", "landing"]
         for (i, n) in names.enumerated() {
             var s = Session(id: "demo-\(i)")
             s.cwd = "/demo/\(n)"
+            s.title = ["Notch bar polish", "Fix login tests", "Rate limiter", "Weekly summary notes", "Hero section v2"][i]
             s.state = i < 3 ? .working : .waiting
             s.waitKind = i == 3 ? .done : (i == 4 ? .permission : nil)
             s.waitingSince = Date().addingTimeInterval(-Double(i) * 60)

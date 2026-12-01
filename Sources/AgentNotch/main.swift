@@ -11,11 +11,15 @@ if args.contains("--install-hooks") { runCLI(Installer.install) }
 if args.contains("--uninstall-hooks") { runCLI(Installer.uninstall) }
 if args.contains("--hooks-status") { runCLI { Installer.isInstalled() ? "installed" : "not installed" } }
 if args.contains("--version") { runCLI { "Agent Notch 0.1.0" } }
+if args.contains("--toggle") {
+    DistributedNotificationCenter.default().postNotificationName(Notification.Name("dev.agentnotch.toggle"), object: nil, deliverImmediately: true)
+    exit(0)
+}
 if args.contains("--geometry") {
     runCLI {
         NSScreen.screens.map { s in
             "\(s.localizedName): frame \(s.frame) safeTop \(s.safeAreaInsets.top) auxLeft \(String(describing: s.auxiliaryTopLeftArea)) auxRight \(String(describing: s.auxiliaryTopRightArea)) scale \(s.backingScaleFactor)"
-        }.joined(separator: "\n")
+        }.joined(separator: "\n") + "\nstay-on-Spaces available: \(MainActor.assumeIsolated { NotchSpace.shared.available })"
     }
 }
 if args.contains("--unregister-login") { runCLI { try SMAppService.mainApp.unregister(); return "Login item removed." } }

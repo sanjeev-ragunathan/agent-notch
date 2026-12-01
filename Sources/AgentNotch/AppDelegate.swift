@@ -29,10 +29,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         notch.show()
         setUpStatusItem()
         hotKey = HotKey { [weak self] in self?.store.toggleOpen() }
+        // `AgentNotch --toggle` (or any script posting this notification) opens/closes the panel.
+        DistributedNotificationCenter.default().addObserver(forName: Notification.Name("dev.agentnotch.toggle"), object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.store.toggleOpen() }
+        }
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.notch.show() }
         }
+        settings.$stayOnSpaces.dropFirst().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.notch.show() }
+        }.store(in: &cancellables)
         settings.$externalDisplays.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.notch.show() }
         }.store(in: &cancellables)

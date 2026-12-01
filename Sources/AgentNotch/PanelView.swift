@@ -73,14 +73,15 @@ struct HeaderRow: View {
 
 struct Chip: View {
     let session: Session
+    var store: SessionStore
     var g: GlassStyle
     var color: Color
     var dim = false
     var body: some View {
-        Button { SessionOpener.open(session) } label: {
+        Button { store.open(session) } label: {
             HStack(spacing: 6) {
                 Dot(color: color, glow: !dim, size: 6)
-                Text(session.project).font(.system(size: 12)).lineLimit(1)
+                Text(session.displayName).font(.system(size: 12)).lineLimit(1)
                 if session.state == .working && !session.subagents.isEmpty {
                     Text("\(session.subagents.count)").font(.system(size: 10.5, weight: .semibold, design: .rounded))
                         .foregroundStyle(Palette.sub)
@@ -94,7 +95,7 @@ struct Chip: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .help(session.state == .working ? session.activity : session.project)
+        .help([session.folderHint.map { "in \($0)" }, session.state == .working ? session.activity : nil].compactMap { $0 }.joined(separator: " · "))
     }
 }
 
@@ -127,7 +128,7 @@ struct StackFocusView: View {
                             Text("Also waiting:").font(.system(size: 11.5)).foregroundStyle(g.sub)
                             ForEach(others.prefix(4)) { s in
                                 Button { store.focusId = s.id } label: {
-                                    HStack(spacing: 5) { Dot(color: Palette.wait, size: 6); Text(s.project).font(.system(size: 11.5)) }
+                                    HStack(spacing: 5) { Dot(color: Palette.wait, size: 6); Text(s.displayName).font(.system(size: 11.5)) }
                                         .padding(.horizontal, 8).padding(.vertical, 3)
                                         .background(Capsule().fill(g.cell))
                                 }.buttonStyle(.plain)
@@ -152,7 +153,7 @@ struct StackFocusView: View {
                 SectionHeader(dot: AnyView(Dot(color: Palette.run, glow: true)),
                               title: "Running · \(running.count)" + (store.subagentCount > 0 ? "   ◦ \(store.subagentCount) subagents" : ""), g: g)
                 FlowLayout(spacing: 5) {
-                    ForEach(running.prefix(14)) { Chip(session: $0, g: g, color: Palette.run) }
+                    ForEach(running.prefix(14)) { Chip(session: $0, store: store, g: g, color: Palette.run) }
                     if running.count > 14 { Text("+\(running.count - 14) more").font(.system(size: 12)).foregroundStyle(g.sub).padding(4) }
                 }
             }
@@ -160,7 +161,7 @@ struct StackFocusView: View {
             if !idle.isEmpty {
                 SectionHeader(dot: AnyView(Dot(color: Color(hex: 0x6F7279))), title: "Idle · \(idle.count)", g: g)
                 FlowLayout(spacing: 5) {
-                    ForEach(idle.prefix(10)) { Chip(session: $0, g: g, color: Color(hex: 0x6F7279), dim: true) }
+                    ForEach(idle.prefix(10)) { Chip(session: $0, store: store, g: g, color: Color(hex: 0x6F7279), dim: true) }
                     if idle.count > 10 { Text("+\(idle.count - 10) more").font(.system(size: 12)).foregroundStyle(g.sub).padding(4) }
                 }
             }
@@ -181,8 +182,12 @@ struct StackFocusView: View {
             HStack(spacing: 10) {
                 MascotView(state: .waiting, size: 27, phase: s.id.hashValue & 15)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(s.project).font(.system(size: 13, weight: .semibold))
-                    Text(s.waitKind?.label ?? "Waiting").font(.system(size: 11.5)).foregroundStyle(Palette.wait).lineLimit(1)
+                    Text(s.displayName).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    HStack(spacing: 4) {
+                        Text(s.waitKind?.label ?? "Waiting").foregroundStyle(Palette.wait)
+                        if let f = s.folderHint { Text("· \(f)").foregroundStyle(g.sub) }
+                    }
+                    .font(.system(size: 11.5)).lineLimit(1)
                 }
                 Spacer()
                 Text(Fmt.since(s.sinceYou, now: store.now)).font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(g.sub)
@@ -207,8 +212,12 @@ struct FocusCard: View {
             HStack(spacing: 12) {
                 MascotView(state: .waiting, size: 34)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(session.project).font(.system(size: 18, weight: .medium, design: .serif))
-                    Text(session.waitKind?.label ?? "Waiting").font(.system(size: 12)).foregroundStyle(Palette.wait)
+                    Text(session.displayName).font(.system(size: 18, weight: .medium, design: .serif)).lineLimit(2)
+                    HStack(spacing: 4) {
+                        Text(session.waitKind?.label ?? "Waiting").foregroundStyle(Palette.wait)
+                        if let f = session.folderHint { Text("· \(f)").foregroundStyle(g.sub) }
+                    }
+                    .font(.system(size: 12)).lineLimit(1)
                 }
                 Spacer()
                 Button { store.focusId = nil } label: {
@@ -232,7 +241,7 @@ struct FocusCard: View {
             }
             .font(.system(size: 11.5, weight: .medium, design: .rounded)).foregroundStyle(g.sub)
             HStack {
-                Button { SessionOpener.open(session) } label: {
+                Button { store.open(session) } label: {
                     Text("Open in \(SessionOpener.appName(for: session) ?? "its app")")
                         .font(.system(size: 12, weight: .semibold))
                         .padding(.horizontal, 12).padding(.vertical, 5)
@@ -241,7 +250,7 @@ struct FocusCard: View {
                 }.buttonStyle(.plain)
                 Spacer()
                 if let next {
-                    Button("Next: \(next.project) ›") { store.focusId = next.id }
+                    Button("Next: \(next.displayName) ›") { store.focusId = next.id }
                         .buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(g.sub)
                 }
             }
@@ -295,11 +304,11 @@ struct CompactView: View {
         var g: GlassStyle
         private var hover: Bool { store.hoverId == s.id }
         var body: some View {
-            Button { SessionOpener.open(s) } label: {
+            Button { store.open(s) } label: {
                 HStack(spacing: 9) {
                     Dot(color: color, glow: s.state != .idle, size: 6).frame(width: 8)
                     HStack(spacing: 4) {
-                        Text(s.project).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                        Text(s.displayName).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
                         if s.state == .working && !s.subagents.isEmpty {
                             Text("+\(s.subagents.count)").font(.system(size: 10.5, weight: .semibold, design: .rounded)).foregroundStyle(Palette.sub)
                         }
@@ -322,7 +331,7 @@ struct CompactView: View {
             .onHover { inside in
                 if inside { store.hoverId = s.id } else if store.hoverId == s.id { store.hoverId = nil }
             }
-            .help(s.state == .working ? s.activity : (s.lastMessage ?? s.project))
+            .help([s.folderHint.map { "in \($0)" }, s.state == .working ? s.activity : s.lastMessage].compactMap { $0 }.joined(separator: " · "))
         }
         var color: Color { s.state == .working ? Palette.run : s.state == .waiting ? Palette.wait : Color(hex: 0x6F7279) }
     }
@@ -337,10 +346,10 @@ struct UsageStrip: View {
         VStack(spacing: 6) {
             Rectangle().fill(g.line).frame(height: 1)
             HStack(alignment: .top, spacing: 14) {
-                limit("5-hour left", store.limits.fiveHour, Palette.h5)
-                limit("Weekly left", store.limits.weekly, Palette.wk)
-                stat("CPU", store.cpu)
-                stat("GPU", store.gpu)
+                meter("5-hour used", store.limits.fiveHour.map { Double($0.used) }, Palette.h5, sub: store.limits.fiveHour?.resetText)
+                meter("Weekly used", store.limits.weekly.map { Double($0.used) }, Palette.wk, sub: store.limits.weekly?.resetText)
+                meter("CPU used", store.cpu, Palette.run, sub: "all apps")
+                meter("GPU used", store.gpu, Color(hex: 0xC49BFF), sub: "all apps")
             }
             .padding(.horizontal, 4).padding(.top, 4)
             Text(sourceLine).font(.system(size: 10)).foregroundStyle(g.sub).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
@@ -352,25 +361,24 @@ struct UsageStrip: View {
         guard l.source != "none" else { return "Limits: no data yet. They appear after your next Claude Code reply in a terminal." }
         return "Limits from \(l.source), updated \(Fmt.since(l.asOf, now: store.now)) ago"
     }
-    func limit(_ title: String, _ w: LimitWindow?, _ c: Color) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title.uppercased()).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(g.sub)
-            Text(w.map { "\($0.leftPercent)%" } ?? "–").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+    /// Percent used, with a bar that turns red past 85%.
+    func meter(_ title: String, _ v: Double?, _ c: Color, sub: String?) -> some View {
+        let pct = max(0, min(100, v ?? 0))
+        let color = pct >= 85 ? Color(hex: 0xFF5F57) : c
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(title.uppercased()).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(g.sub).lineLimit(1)
+            Text(v.map { "\(Int($0.rounded()))%" } ?? "–").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
             GeometryReader { p in
                 ZStack(alignment: .leading) {
                     Capsule().fill(g.fg.opacity(0.14))
-                    Capsule().fill(c).frame(width: p.size.width * CGFloat(w?.leftPercent ?? 0) / 100)
+                    Capsule().fill(color).frame(width: p.size.width * CGFloat(pct) / 100)
                 }
             }.frame(height: 3)
+            if let sub, !sub.isEmpty {
+                Text(sub).font(.system(size: 10)).foregroundStyle(g.sub).lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-    func stat(_ title: String, _ v: Double?) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(g.sub)
-            Text(v.map { "\(Int($0))%" } ?? "–").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
-        }
-        .frame(width: 44, alignment: .leading)
     }
 }
 
@@ -381,8 +389,8 @@ struct UsageLine: View {
         VStack(spacing: 6) {
             Rectangle().fill(g.line).frame(height: 1)
             HStack(spacing: 6) {
-                part("5h left", store.limits.fiveHour.map { "\($0.leftPercent)%" })
-                Text("·"); part("week", store.limits.weekly.map { "\($0.leftPercent)%" })
+                part("5h used", store.limits.fiveHour.map { "\($0.used)%" })
+                Text("·"); part("week", store.limits.weekly.map { "\($0.used)%" })
                 Text("·"); part("cpu", store.cpu.map { "\(Int($0))%" })
                 Text("·"); part("gpu", store.gpu.map { "\(Int($0))%" })
                 Spacer()

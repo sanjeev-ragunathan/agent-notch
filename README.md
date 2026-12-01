@@ -6,7 +6,7 @@ Across every session and project, not just one chat.
 <p align="center"><img src="docs/snapshots/bar-closed.png" width="620" alt="The closed bar: running, waiting and subagent counts, the mascot, and total tokens either side of the camera"></p>
 
 - **Bit**, an original pixel mascot, types while sessions work, waves when one needs you, hops with confetti when one finishes, and sleeps when everything is idle.
-- **At a glance:** sessions running (green), waiting for you (orange), subagents running (yellow ring), total tokens. You choose what sits left and right of the camera.
+- **At a glance:** sessions running (green), needing you (orange: finished, a question, or a permission), subagents running (yellow ring), total tokens. Sessions are shown by their Claude Code name, not just their folder. You choose what sits left and right of the camera.
 - **A tap on the shoulder:** when a session finishes or needs permission, the bar grows a line to say which one. Click it to jump straight to that session.
 - **The panel** (click the notch, or ⌥⌘N): what needs you first, each with its last message and an **Open** button that takes you to the right terminal tab or editor window. Then running and idle sessions, 5-hour and weekly limits, CPU and GPU.
 
@@ -40,7 +40,7 @@ Everything is read locally. Nothing leaves your Mac: no account, no network acce
 | The quoted last message in Focus | The `Stop` hook's `last_assistant_message`; for permissions, the command it wants to run. |
 | Subagents running | `SubagentStart` / `SubagentStop` hooks. |
 | Tokens per session, today, all-time | Transcripts in `~/.claude/projects` (each message counted once; only new lines are read, so it stays light even with gigabytes of history), plus Claude Code's daily stats cache for history older than the transcripts. |
-| 5-hour and weekly left | The `rate_limits` data Claude Code passes to status lines, saved by a tiny status line script (it prints nothing, and if you already had a status line it still runs). Falls back to Claude Code's local usage cache. The panel says which source it used and how old it is. |
+| 5-hour and weekly used | The `rate_limits` data Claude Code passes to status lines, saved by a tiny status line script (it prints nothing, and if you already had a status line it still runs). Falls back to Claude Code's local usage cache. The panel says which source it used and how old it is. |
 | CPU, GPU | macOS host statistics and the GPU's own counters. No admin password. |
 | Sessions open before you installed | Claude Code's live session list in `~/.claude/sessions` (read-only backup). |
 
@@ -74,7 +74,7 @@ swift build                                   # debug build
 ./scripts/build-app.sh                        # build "Agent Notch.app" into ./build
 ```
 
-Other flags: `--install-hooks`, `--uninstall-hooks`, `--hooks-status`, `--geometry`. Set `AGENT_NOTCH_CLAUDE_SETTINGS=/path/to/copy.json` to test the hook installer on a copy of your settings.
+Other flags: `--install-hooks`, `--uninstall-hooks`, `--hooks-status`, `--geometry`, `--toggle` (open or close the panel of the running app). Set `AGENT_NOTCH_CLAUDE_SETTINGS=/path/to/copy.json` to test the hook installer on a copy of your settings.
 
 Sources are in `Sources/AgentNotch`:
 

@@ -184,7 +184,7 @@ struct BarItemView: View {
         case .attn:
             if let s = store.waiting.first {
                 HStack(spacing: 5) {
-                    Text(s.project).font(.system(size: 12.5, weight: .semibold))
+                    Text(s.displayName).font(.system(size: 12.5, weight: .semibold))
                     Text(s.waitKind?.phrase ?? "needs you").font(.system(size: 12.5)).foregroundStyle(Palette.wait)
                     if store.waiting.count > 1 {
                         Text("+\(store.waiting.count - 1)").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(Palette.barDim)
@@ -219,9 +219,9 @@ struct BarItemView: View {
     }
     private func limit(_ l: String, _ w: LimitWindow?, _ c: Color) -> some View {
         HStack(spacing: 4) {
-            MiniRing(fraction: Double(w?.leftPercent ?? 0) / 100, color: c).frame(width: 13, height: 13)
+            MiniRing(fraction: Double(w?.used ?? 0) / 100, color: c).frame(width: 13, height: 13)
             Text(l.uppercased()).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(Palette.barDim)
-            Text(w.map { "\($0.leftPercent)%" } ?? "–").font(num)
+            Text(w.map { "\($0.used)%" } ?? "–").font(num)
         }
     }
 }
@@ -287,7 +287,7 @@ struct NoteRow: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 MascotView(state: .waiting, size: 20)
-                Text(session.project).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                Text(session.displayName).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
                 Text(session.waitKind?.phrase ?? "needs you").font(.system(size: 13)).foregroundStyle(Palette.wait)
                 Text("Click to see").font(.system(size: 11.5)).foregroundStyle(Palette.barDim).padding(.leading, 4)
             }
