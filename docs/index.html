@@ -66,7 +66,7 @@ section h2{font-size:32px}
 /* ---------- desk ---------- */
 .stage{position:relative;width:100%;aspect-ratio:1512/982;border-radius:22px;overflow:hidden;background:#0c0c0d;border:9px solid #161617;box-shadow:0 30px 60px -30px rgb(0 0 0 / .45)}
 .stage.zoom{aspect-ratio:auto;height:560px;border-radius:18px 18px 0 0;border-bottom:0}
-.desk{position:absolute;top:0;left:0;width:1512px;height:982px;transform-origin:0 0;background:radial-gradient(60% 50% at 20% 25%,#5b8a22 0,transparent 70%),radial-gradient(50% 60% at 80% 30%,#2f6a3a 0,transparent 70%),radial-gradient(70% 60% at 50% 100%,#1f4a12 0,transparent 70%),repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 6px,transparent 6px 18px),linear-gradient(160deg,#3d6a18,#1b3a0c);font-family:var(--f-ui);overflow:hidden}
+.desk{position:absolute;top:0;left:0;width:1512px;height:982px;transform-origin:0 0;background:#8fb0cf url("goldengate.jpg") center 22%/cover no-repeat;font-family:var(--f-ui);overflow:hidden}
 .hint{position:absolute;z-index:4;bottom:14px;right:16px;font:500 12px var(--f-body);color:#fff;background:rgb(0 0 0 / .45);backdrop-filter:blur(8px);padding:5px 10px;border-radius:99px;pointer-events:none}
 .caption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:10px}
 
@@ -235,7 +235,7 @@ body[data-glass="clear"] .fcard{background:color-mix(in srgb,var(--wait) 14%,rgb
 @media (max-width:1000px){.vgrid{grid-template-columns:minmax(0,1fr)}}
 .vcard{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
 .vcard[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
-.pv{position:relative;padding:0 14px 26px;background:radial-gradient(60% 50% at 20% 25%,#5b8a22 0,transparent 70%),radial-gradient(50% 60% at 80% 30%,#2f6a3a 0,transparent 70%),radial-gradient(70% 60% at 50% 100%,#1f4a12 0,transparent 70%),repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 6px,transparent 6px 18px),linear-gradient(160deg,#3d6a18,#1b3a0c);overflow-x:auto;min-height:200px}
+.pv{position:relative;padding:0 14px 26px;background:#8fb0cf url("goldengate.jpg") center 10%/1512px auto;overflow-x:auto;min-height:200px}
 .vtx{padding:14px 18px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:start}
 .vtx h3{font-size:22px}
 .vtx p{margin:0;color:var(--muted);font-size:14px;grid-column:1}
@@ -260,7 +260,7 @@ body[data-glass="clear"] .fcard{background:color-mix(in srgb,var(--wait) 14%,rgb
 @media (max-width:860px){.ideas{grid-template-columns:minmax(0,1fr)}}
 .idea{all:unset;cursor:pointer;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0}
 .idea[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
-.strip{position:relative;height:80px;background:radial-gradient(60% 50% at 20% 25%,#5b8a22 0,transparent 70%),radial-gradient(50% 60% at 80% 30%,#2f6a3a 0,transparent 70%),radial-gradient(70% 60% at 50% 100%,#1f4a12 0,transparent 70%),repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 6px,transparent 6px 18px),linear-gradient(160deg,#3d6a18,#1b3a0c);overflow:hidden}
+.strip{position:relative;height:80px;background:#8fb0cf url("goldengate.jpg") center 10%/1512px auto no-repeat;overflow:hidden}
 .idea .tx{padding:12px 16px 16px}
 .idea h3{font-size:21px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .idea h3 small{font:600 11px var(--f-body);color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
@@ -558,7 +558,7 @@ footer{padding-block:36px 56px;color:var(--muted);font-size:13px}
   </div>
 </section>
 
-<footer><div class="wrap foot"><span>Agent Notch · MIT License · <a href="https://github.com/sanjeev-ragunathan/agent-notch">GitHub</a> · <a href="https://github.com/sanjeev-ragunathan/agent-notch/releases">Releases</a> · <a href="https://github.com/sanjeev-ragunathan/agent-notch/blob/main/CHANGELOG.md">Changelog</a></span><span>An independent project for Claude Code, not made by or affiliated with Anthropic. Demo data is made up.</span></div></footer>
+<footer><div class="wrap foot"><span>Agent Notch · MIT License · <a href="https://github.com/sanjeev-ragunathan/agent-notch">GitHub</a> · <a href="https://github.com/sanjeev-ragunathan/agent-notch/releases">Releases</a> · <a href="https://github.com/sanjeev-ragunathan/agent-notch/blob/main/CHANGELOG.md">Changelog</a></span><span>An independent project for Claude Code, not made by or affiliated with Anthropic. Demo data is made up. Photo: <a href="https://commons.wikimedia.org/wiki/File:GoldenGateBridge-001.jpg">“Golden Gate Bridge”</a> by Rich Niewiroski Jr., <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>, resized and cropped.</span></div></footer>
 
 <script>
 (function(){

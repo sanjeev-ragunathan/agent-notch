@@ -129,3 +129,5 @@ Ideas we'd love help with:
 ## License
 
 [MIT](LICENSE). Agent Notch is an independent community project for Claude Code. It is not made by, endorsed by, or affiliated with Anthropic. "Claude" is a trademark of Anthropic. Bit is an original character.
+
+Background photo: ["Golden Gate Bridge"](https://commons.wikimedia.org/wiki/File:GoldenGateBridge-001.jpg) by Rich Niewiroski Jr., [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/), resized and cropped. See [docs/CREDITS.md](docs/CREDITS.md).
