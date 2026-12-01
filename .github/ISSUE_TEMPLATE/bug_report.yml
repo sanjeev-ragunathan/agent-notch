@@ -1,0 +1,40 @@
+name: Bug report
+description: Something isn't working as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you see instead? Screenshots help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start a Claude Code session in …
+        2. …
+  - type: input
+    id: version
+    attributes:
+      label: Agent Notch version
+      placeholder: "0.1.0 (menu bar → About, or the release you downloaded)"
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and macOS
+      placeholder: "MacBook Pro 14-inch M3, macOS 15.2"
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you run Claude Code?
+      multiple: true
+      options: [Terminal, iTerm2, Ghostty, Warp, VS Code, Cursor, Claude desktop app, Other]
+  - type: textarea
+    id: geometry
+    attributes:
+      label: Display info (for layout bugs)
+      description: "Paste the output of: `\"/Applications/Agent Notch.app/Contents/MacOS/AgentNotch\" --geometry`"
+      render: text

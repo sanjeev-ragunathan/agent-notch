@@ -274,7 +274,7 @@ final class SessionStore: ObservableObject {
 
     /// Used by the demo mode to show what the app looks like with activity.
     func injectDemo() {
-        let names = ["agent-notch", "initium-web", "api-gateway", "brain", "landing"]
+        let names = ["agent-notch", "web-app", "api-gateway", "notes", "landing"]
         for (i, n) in names.enumerated() {
             var s = Session(id: "demo-\(i)")
             s.cwd = "/demo/\(n)"

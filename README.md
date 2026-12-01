@@ -1,86 +1,125 @@
-# Agent Notch
+<p align="center"><img src="docs/snapshots/banner.png" alt="Agent Notch: everything Claude Code is doing on your Mac, live around the MacBook notch" width="100%"></p>
 
-A small, live window into everything Claude Code is doing on your Mac, sitting around the MacBook notch.
-Across every session and project, not just one chat.
+<p align="center">
+  <a href="https://github.com/sanjeev-ragunathan/agent-notch/releases/latest/download/AgentNotch.dmg"><b>Download for macOS</b></a> ·
+  <a href="https://sanjeev-ragunathan.github.io/agent-notch/">Website &amp; live demo</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-<p align="center"><img src="docs/snapshots/bar-closed.png" width="620" alt="The closed bar: running, waiting and subagent counts, the mascot, and total tokens either side of the camera"></p>
+<p align="center">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-D97757"></a>
+  <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-black">
+  <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-black">
+  <a href="https://github.com/sanjeev-ragunathan/agent-notch/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sanjeev-ragunathan/agent-notch/actions/workflows/ci.yml/badge.svg"></a>
+</p>
 
-- **Bit**, an original pixel mascot, types while sessions work, waves when one needs you, hops with confetti when one finishes, and sleeps when everything is idle.
-- **At a glance:** sessions running (green), needing you (orange: finished, a question, or a permission), subagents running (yellow ring), total tokens. Sessions are shown by their Claude Code name, not just their folder. You choose what sits left and right of the camera.
-- **A tap on the shoulder:** when a session finishes or needs permission, the bar grows a line to say which one. Click it to jump straight to that session.
-- **The panel** (click the notch, or ⌥⌘N): what needs you first, each with its last message and an **Open** button that takes you to the right terminal tab or editor window. Then running and idle sessions, 5-hour and weekly limits, CPU and GPU.
+**Agent Notch** is a small, free, open-source Mac app that turns the MacBook notch into a live window on every Claude Code session you have running: in the terminal, in VS Code or Cursor, and in the Claude desktop app. It covers all your projects at once.
+
+You'll know the moment something finishes or needs you, without hunting through windows.
+
+---
+
+## What you see
+
+### The bar, around the camera
+
+<img src="docs/snapshots/bar-closed.png" width="640" alt="The closed bar">
+
+A snug black bar that blends into the notch:
+
+- **Green:** sessions working right now.
+- **Orange:** sessions that need you because they finished, asked a question, or want permission.
+- **Yellow ring:** subagents running.
+- **Total tokens.**
+- **Bit**, the pixel mascot: types while sessions work, waves when one needs you, hops with confetti when one finishes, and sleeps when everything is idle.
+
+You choose what sits left and right of the camera.
+
+### A tap on the shoulder
+
+<img src="docs/snapshots/bar-note.png" width="640" alt="The bar grows a line to say which session is done">
+
+When a session finishes or needs you, the bar grows a line to say which one. Click it to jump straight to that session.
+
+### The panel (click the notch, or ⌥⌘N)
 
 | Stack + Focus | Focus on one session | Compact |
 |---|---|---|
-| <img src="docs/snapshots/panel-stack.png" width="300" alt="Stack + Focus panel"> | <img src="docs/snapshots/panel-focus.png" width="300" alt="Focus view of one waiting session"> | <img src="docs/snapshots/panel-compact.png" width="300" alt="Compact panel"> |
+| <img src="docs/snapshots/panel-stack.png" width="280" alt="Stack + Focus"> | <img src="docs/snapshots/panel-focus.png" width="280" alt="Focus"> | <img src="docs/snapshots/panel-compact.png" width="280" alt="Compact"> |
+| Needs you on top as a stack. Running and idle sessions as chips. | Click a waiting card to see its last message, how long it's been, and an **Open** button. | One line per session: what it's doing right now, tokens, time since your last message. |
 
-*For Claude Code. Agent Notch is an independent open-source project, not made by or affiliated with Anthropic.*
+Sessions appear by their **Claude Code name** (for example "Fix login tests"), not just their folder, so two sessions in one repo are easy to tell apart. Clicking a session takes you to the exact Terminal or iTerm tab, the right VS Code or Cursor window, or the Claude desktop app.
+
+At the bottom of the panel are **5-hour and weekly usage**, **CPU** and **GPU**, each shown as percent used, with reset times.
+
+---
 
 ## Install
 
-Requirements: an Apple Silicon Mac on macOS 15 or newer, and Claude Code. You need Swift, which comes with Apple's Command Line Tools (`xcode-select --install`); full Xcode isn't needed.
+### Download (easiest)
+
+1. Download **[AgentNotch.dmg](https://github.com/sanjeev-ragunathan/agent-notch/releases/latest/download/AgentNotch.dmg)** and drag **Agent Notch** to Applications.
+2. Open it. The app isn't notarised by Apple yet, so macOS asks the first time. Click **Done**, then open **System Settings → Privacy & Security** and choose **Open Anyway**.
+3. Agent Notch asks once to **connect to Claude Code**. Say yes.
+
+Requires an Apple Silicon Mac on **macOS 15 or newer** with [Claude Code](https://docs.claude.com/en/docs/claude-code).
+
+### From source
 
 ```bash
-git clone <this repo> agent-notch
+git clone https://github.com/sanjeev-ragunathan/agent-notch.git
 cd agent-notch
 ./setup.sh
 ```
 
-`setup.sh` builds the app, installs it to `~/Applications/Agent Notch.app`, copies two small helper scripts to `~/.agent-notch/bin`, connects Claude Code (see below) and opens the app. Run it again any time to update.
+You only need Apple's Command Line Tools (`xcode-select --install`); full Xcode isn't required. `setup.sh` builds the app, installs it to `~/Applications`, connects Claude Code and opens it. Run it again to update.
 
-Settings live behind the mascot in the menu bar: what goes in the bar, Stack + Focus or Compact, glass style, open on click or hover, launch at login.
+---
 
 ## How it works
 
-Everything is read locally. Nothing leaves your Mac: no account, no network access, no telemetry.
+Everything is read locally. **Nothing leaves your Mac**: no account, no network access, no telemetry.
 
-| What you see | Where it comes from |
+| You see | It comes from |
 |---|---|
-| Working / needs you / idle, the live status ("editing Notch.swift") | Claude Code **hooks**. Each event is handed to the app as a tiny file in `~/.agent-notch/spool`. Hooks run with `async: true`, so they never slow Claude Code down, and do nothing if the app isn't running. |
+| Working / needs you / idle, and the live status ("editing Notch.swift") | Claude Code **hooks**. Each event is handed to the app as a tiny file. Hooks run with `async: true`, so they never slow Claude Code down, and they do nothing when the app isn't running. |
 | The quoted last message in Focus | The `Stop` hook's `last_assistant_message`; for permissions, the command it wants to run. |
 | Subagents running | `SubagentStart` / `SubagentStop` hooks. |
-| Tokens per session, today, all-time | Transcripts in `~/.claude/projects` (each message counted once; only new lines are read, so it stays light even with gigabytes of history), plus Claude Code's daily stats cache for history older than the transcripts. |
-| 5-hour and weekly used | The `rate_limits` data Claude Code passes to status lines, saved by a tiny status line script (it prints nothing, and if you already had a status line it still runs). Falls back to Claude Code's local usage cache. The panel says which source it used and how old it is. |
+| Session names | Claude Code's live session list (`~/.claude/sessions`) and the hooks' `session_title`. |
+| Tokens per session, today, all-time | Transcripts in `~/.claude/projects`. Only new lines are read, so it stays light even with gigabytes of history. Each message is counted once. |
+| 5-hour and weekly used | The `rate_limits` data Claude Code passes to status lines, saved by a tiny status line script that prints nothing. If you already had a status line, it keeps working. Falls back to Claude Code's local usage cache. |
 | CPU, GPU | macOS host statistics and the GPU's own counters. No admin password. |
-| Sessions open before you installed | Claude Code's live session list in `~/.claude/sessions` (read-only backup). |
 
-### What `setup.sh` changes in `~/.claude/settings.json`
+**What connecting changes:** Agent Notch backs up `~/.claude/settings.json`, then merges in nine async hooks and a status line. Your other settings and hooks are untouched. **Settings → General → Remove hooks**, or `./uninstall.sh`, puts everything back.
 
-It backs the file up to `~/.agent-notch/backups/` first, then **merges** in:
+**What it can't see:** regular chats in the Claude desktop app and on claude.ai, because nothing about them is stored on your Mac. Claude Code sessions anywhere (terminal, editors, the desktop app's Code tab) all show up.
 
-- one async hook for each of `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`, `Notification`, `Stop`, `SubagentStart`, `SubagentStop`, `SessionEnd`, all pointing to `~/.agent-notch/bin/agent-notch-hook`
-- `statusLine` → `~/.agent-notch/bin/agent-notch-statusline` (your previous status line command, if any, is saved and still runs)
-
-Your other settings and hooks are left exactly as they were. Hooks apply to sessions started after setup; sessions that were already open still appear, with less detail.
-
-### What it can't see
-
-Only Claude Code writes local files. Claude Code sessions in the terminal, in VS Code / Cursor and in the Claude desktop app all show up. Regular chats in the Claude desktop app and on claude.ai don't, because nothing about them is stored on your Mac.
+---
 
 ## Uninstall
+
+In the app: **Settings → General → Remove hooks**, then quit and delete the app. Or, from a clone:
 
 ```bash
 ./uninstall.sh
 ```
 
-Removes only what setup added: its hooks and status line (restoring yours), the app, the login item and `~/.agent-notch`. Backups of your settings file are kept in `~/.agent-notch/backups` unless you run `./uninstall.sh --purge`.
+This removes only what Agent Notch added. Your settings backups are kept in `~/.agent-notch/backups` unless you pass `--purge`.
 
-## Development
+---
 
-```bash
-swift build                                   # debug build
-.build/debug/AgentNotch --demo                # run with demo sessions
-.build/debug/AgentNotch --snapshot docs/snapshots   # re-render the README images
-./scripts/build-app.sh                        # build "Agent Notch.app" into ./build
-```
+## Contributing
 
-Other flags: `--install-hooks`, `--uninstall-hooks`, `--hooks-status`, `--geometry`, `--toggle` (open or close the panel of the running app). Set `AGENT_NOTCH_CLAUDE_SETTINGS=/path/to/copy.json` to test the hook installer on a copy of your settings.
+Agent Notch is built in the open and contributions are very welcome: bug reports, ideas, design tweaks, new bar pieces, support for more terminals. Start with **[CONTRIBUTING.md](CONTRIBUTING.md)**. It takes about two minutes to get a dev build running.
 
-Sources are in `Sources/AgentNotch`:
+Ideas we'd love help with:
 
-- **Data:** `SessionStore` (state), `HookSpool`, `Registry`, `TranscriptScanner`, `Limits`, `SystemStats`
-- **UI:** `IslandView`, `PanelView`, `Mascot`, `NotchWindow`, `SettingsView`
+- [ ] Notarised builds so the first launch doesn't need **Open Anyway**
+- [ ] Exact-tab jumping for Ghostty, Warp and WezTerm
+- [ ] More mascots and themes
+- [ ] Intel Mac support
+- [ ] Localisation
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE). Agent Notch is an independent community project for Claude Code. It is not made by, endorsed by, or affiliated with Anthropic. "Claude" is a trademark of Anthropic. Bit is an original character.
