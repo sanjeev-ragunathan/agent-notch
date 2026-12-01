@@ -225,7 +225,7 @@ struct FocusCard: View {
                 }.buttonStyle(.plain).foregroundStyle(g.sub).help("Close focus")
             }
             if let msg = session.lastMessage, !msg.isEmpty {
-                Text(msg)
+                Text(MarkdownPreview.attributed(msg))
                     .font(.system(size: 13.5, design: .serif))
                     .lineLimit(7)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -330,7 +330,7 @@ struct CompactView: View {
             .onHover { inside in
                 if inside { store.hoverId = s.id } else if store.hoverId == s.id { store.hoverId = nil }
             }
-            .help([s.folderHint.map { "in \($0)" }, s.state == .working ? s.activity : s.lastMessage].compactMap { $0 }.joined(separator: " · "))
+            .help([s.folderHint.map { "in \($0)" }, s.state == .working ? s.activity : s.lastMessage.map(MarkdownPreview.plain)].compactMap { $0 }.joined(separator: " · "))
         }
         var color: Color { s.state == .working ? Palette.run : s.state == .waiting ? Palette.wait : Color(hex: 0x6F7279) }
     }
