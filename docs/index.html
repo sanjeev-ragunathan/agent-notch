@@ -28,7 +28,6 @@ html{scroll-behavior:smooth} body{margin:0}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#1E1D1A; --surface:#272521; --fg:#EDE8DE; --muted:#A39C8F; --line:#3A3731; --accent:#E3896A; --chip:#302E29; color-scheme:dark } }
 :root[data-theme="dark"]{ --bg:#1E1D1A; --surface:#272521; --fg:#EDE8DE; --muted:#A39C8F; --line:#3A3731; --accent:#E3896A; --chip:#302E29; color-scheme:dark }
 body[data-glass="clear"]{ --g-bg:rgba(255,255,255,.13); --g-fg:#fff; --g-sub:rgba(255,255,255,.74); --g-line:rgba(255,255,255,.22); --g-cell:rgba(255,255,255,.12); --g-hover:rgba(255,255,255,.18); --g-shadow:0 1px 2px rgba(0,0,0,.28); --g-edge:rgba(255,255,255,.38) }
-body[data-glass="frost"]{ --g-bg:rgba(252,250,246,.66); --g-fg:#211F1B; --g-sub:rgba(33,31,27,.6); --g-line:rgba(0,0,0,.08); --g-cell:rgba(255,255,255,.55); --g-hover:rgba(255,255,255,.8); --g-shadow:none; --g-edge:rgba(255,255,255,.75) }
 
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55}
@@ -73,14 +72,23 @@ section h2{font-size:32px}
 
 /* ---------- island: fits content when closed, grows into the Inbox when open ---------- */
 .island{--closedW:calc(var(--lw,40px) + 186px + var(--rw,40px));
-  position:absolute;top:0;z-index:4;left:calc(50% - 93px - var(--lw,40px));width:var(--closedW);border-radius:0 0 13px 13px;background:#000;font-family:var(--f-ui);
-  transition:left .55s cubic-bezier(.32,.72,0,1), width .55s cubic-bezier(.32,.72,0,1), border-radius .55s cubic-bezier(.32,.72,0,1), background-color .3s, box-shadow .4s}
+  --ease-open:cubic-bezier(.3,1.08,.45,1); --ease-close:cubic-bezier(.4,0,.2,1);
+  position:absolute;top:0;z-index:4;left:calc(50% - 93px - var(--lw,40px));width:var(--closedW);border-radius:0 0 13px 13px;background:transparent;font-family:var(--f-ui);
+  /* closing: a calm ease, no bounce (same as the app) */
+  transition:left .34s var(--ease-close), width .34s var(--ease-close), border-radius .34s var(--ease-close), box-shadow .3s}
+.island > .bgl{position:absolute;inset:0;border-radius:inherit;pointer-events:none;transition:opacity .3s ease}
+.island > .bgl.black{background:#000}
+.island > .bgl.glass{background:var(--g-bg);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);opacity:0}
+.island.open > .bgl.glass{opacity:1}
+.island.open > .bgl.black{opacity:0}
+.island > .bar,.island > .pbody,.island > .nbody{position:relative}
 .island::before,.island::after{content:"";position:absolute;top:0;width:11px;height:11px;pointer-events:none}
 .island::before{left:-11px;background:radial-gradient(circle at 0 100%, transparent 10.5px, #000 11px)}
 .island::after{right:-11px;background:radial-gradient(circle at 100% 100%, transparent 10.5px, #000 11px)}
 .island .topcap{position:absolute;inset:0 0 auto;height:56px;background:linear-gradient(#000 0 34px, transparent);pointer-events:none;opacity:0;transition:opacity .25s;border-radius:inherit}
-.island.open{--openW:max(var(--pw,520px), var(--closedW));left:calc(50% - var(--openW) / 2);width:var(--openW);border-radius:0 0 28px 28px;background:var(--g-bg);
-  -webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);
+.island.open{--openW:max(var(--pw,520px), var(--closedW));left:calc(50% - var(--openW) / 2);width:var(--openW);border-radius:0 0 28px 28px;
+  /* opening: a lively, slightly springy grow (same as the app) */
+  transition:left .46s var(--ease-open), width .46s var(--ease-open), border-radius .46s var(--ease-open), box-shadow .4s;
   box-shadow:0 30px 70px -18px rgb(0 0 0 / .55), inset 0 -1px 0 var(--g-edge), inset 1px 0 0 var(--g-edge), inset -1px 0 0 var(--g-edge)}
 .island.open .topcap{opacity:1}
 .island.static{position:relative;left:auto;margin:0 auto;max-width:100%}
@@ -88,14 +96,17 @@ section h2{font-size:32px}
 .wing{flex:none;display:flex;overflow:visible}
 .wing.wl{width:var(--lw,40px);justify-content:flex-end;padding-right:9px}
 .wing.wr{width:var(--rw,40px);justify-content:flex-start;padding-left:9px}
+.wing{transition:width .34s var(--ease-close)}
+.island.open .wing{width:calc((var(--openW) - 186px) / 2);transition:width .46s var(--ease-open)}
+.island.noting .wing{width:calc((var(--nW) - 186px) / 2)}
 .wi{display:flex;align-items:center;gap:9px;white-space:nowrap}
 .gap{width:186px;flex:none;display:grid;place-items:center}
 .cam{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#2a3650 0 18%,#0b0d12 45%,#050506);box-shadow:0 0 0 1.5px #0d0d0f;display:inline-block}
-.pbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .55s cubic-bezier(.32,.72,0,1)}
-.island.open .pbody{grid-template-rows:1fr}
+.pbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s var(--ease-close)}
+.island.open .pbody{grid-template-rows:1fr;transition:grid-template-rows .46s var(--ease-open)}
 .pbody > div{overflow:hidden;min-height:0}
-.panel{position:relative;padding:8px 16px 14px;color:var(--g-fg);text-shadow:var(--g-shadow);opacity:0;transition:opacity .18s}
-.island.open .panel{opacity:1;transition-delay:.16s}
+.panel{position:relative;padding:8px 16px 14px;color:var(--g-fg);text-shadow:var(--g-shadow);opacity:0;transform:translateY(-4px);transition:opacity .12s ease-in, transform .12s ease-in}
+.island.open .panel{opacity:1;transform:none;transition:opacity .22s ease-out .16s, transform .3s ease-out .16s}
 
 /* bar items */
 .cnt{display:inline-flex;align-items:center;gap:5px;font:600 13px/1 var(--f-ui-round);font-variant-numeric:tabular-nums}
@@ -137,12 +148,9 @@ section h2{font-size:32px}
 .nm b{font-weight:600}
 .nm span{display:block;font-size:11.5px;color:var(--g-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .orange,.st-waiting .nm span{color:var(--wait)}
-body[data-glass="frost"] .st-waiting .nm span,body[data-glass="frost"] .orange{color:#B4610F!important}
 .ag{display:inline-flex;align-items:center;gap:4px;font:600 11px/1 var(--f-ui-round);color:var(--sub);padding:2px 5px;border-radius:99px;background:color-mix(in srgb,var(--sub) 12%,transparent)}
-body[data-glass="frost"] .ag{color:#8A6A00}
 [data-open-i],[data-focus]{cursor:pointer}
 .obtn{all:unset;cursor:pointer;font:600 12px var(--f-ui);padding:5px 12px;border-radius:99px;background:var(--g-fg);color:#0b0b0c;text-shadow:none;white-space:nowrap}
-body[data-glass="frost"] .obtn{color:#fff}
 .gbtn{all:unset;cursor:pointer;font:500 12px var(--f-ui);padding:5px 10px;border-radius:99px;color:var(--g-sub);white-space:nowrap}
 .gbtn:hover{background:var(--g-hover);color:var(--g-fg)}
 .empty{padding:11px 14px;border-radius:14px;background:var(--g-cell);font-size:13px;color:var(--g-sub)}
@@ -162,7 +170,6 @@ body[data-glass="frost"] .obtn{color:#fff}
 .stack{position:relative}
 .scard{position:relative;z-index:2;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 12px;border-radius:16px;background:color-mix(in srgb,var(--wait) 13%,#141416);font-size:13px;box-shadow:0 6px 16px rgba(0,0,0,.22);transition:background .15s}
 .scard:hover{background:color-mix(in srgb,var(--wait) 20%,#141416)}
-body[data-glass="frost"] .scard{background:color-mix(in srgb,var(--wait) 14%,#fff)}
 body[data-glass="clear"] .scard{background:color-mix(in srgb,var(--wait) 18%,rgba(255,255,255,.14))}
 .scard .chev{color:var(--g-sub);font-size:14px}
 .ghost{position:absolute;height:20px;border-radius:0 0 14px 14px;background:color-mix(in srgb,var(--wait) 9%,var(--g-cell));box-shadow:inset 0 -1px 0 var(--g-line)}
@@ -172,7 +179,6 @@ body[data-glass="clear"] .scard{background:color-mix(in srgb,var(--wait) 18%,rgb
 .fan{all:unset;cursor:pointer;font-size:11px;color:var(--g-sub);padding:2px 7px;border-radius:6px;text-transform:none;letter-spacing:0;font-weight:500}
 .fan:hover{background:var(--g-hover);color:var(--g-fg)}
 .fcard{padding:12px 14px 12px;border-radius:18px;background:color-mix(in srgb,var(--wait) 10%,#141416);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wait) 28%,transparent);animation:fin .45s cubic-bezier(.32,.72,0,1)}
-body[data-glass="frost"] .fcard{background:color-mix(in srgb,var(--wait) 8%,#fff)}
 body[data-glass="clear"] .fcard{background:color-mix(in srgb,var(--wait) 14%,rgba(255,255,255,.12))}
 @keyframes fin{from{opacity:.4;transform:scale(.98)}}
 .fc-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
@@ -198,7 +204,6 @@ body[data-glass="clear"] .fcard{background:color-mix(in srgb,var(--wait) 14%,rgb
 .crow b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crow .tg2{font-size:11px;color:var(--g-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crow.st-waiting .tg2{color:var(--wait);font-weight:600}
-body[data-glass="frost"] .crow.st-waiting .tg2{color:#B4610F}
 .crow .num{font-size:11px;text-align:right}
 .go{color:var(--g-sub);font-size:10px;opacity:0;transition:opacity .15s}
 .crow:hover .go{opacity:1}
@@ -211,9 +216,9 @@ body[data-glass="frost"] .crow.st-waiting .tg2{color:#B4610F}
 
 /* drop-down note under the closed bar */
 /* the bar itself grows down (and wider if needed) to hold the note */
-.island.noting{--nW:max(var(--closedW), var(--notew,0px));left:calc(50% - var(--nW) / 2);width:var(--nW);border-radius:0 0 20px 20px}
-.nbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.32,.72,0,1)}
-.island.noting .nbody{grid-template-rows:1fr}
+.island.noting{--nW:max(var(--closedW), var(--notew,0px));left:calc(50% - var(--nW) / 2);width:var(--nW);border-radius:0 0 20px 20px;transition:left .46s var(--ease-open), width .46s var(--ease-open), border-radius .46s var(--ease-open)}
+.nbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease-close)}
+.island.noting .nbody{grid-template-rows:1fr;transition:grid-template-rows .46s var(--ease-open)}
 .nbody > div{overflow:hidden;min-height:0}
 .dnote{display:flex;justify-content:center;padding:2px 16px 11px;cursor:pointer;opacity:0;transition:opacity .2s}
 .island.noting .dnote{opacity:1;transition-delay:.15s}
@@ -373,7 +378,7 @@ footer{padding-block:36px 56px;color:var(--muted);font-size:13px}
     <div class="ctl"><span>Needs you</span><div class="seg">
       <button id="a-n" data-set="attnMode" data-v="note">Drop-down note</button><button id="a-b" data-set="attnMode" data-v="bar">In the bar</button><button id="a-o" data-set="attnMode" data-v="off">Off</button></div></div>
     <div class="ctl"><span>Glass</span><div class="seg">
-      <button id="g-s" data-set="glass" data-v="smoke">Smoke</button><button id="g-c" data-set="glass" data-v="clear">Clear</button><button id="g-f" data-set="glass" data-v="frost">Frost</button></div></div>
+      <button id="g-s" data-set="glass" data-v="smoke">Smoke</button><button id="g-c" data-set="glass" data-v="clear">Clear</button></div></div>
     <div class="ctl"><div class="seg"><button id="openbtn" aria-pressed="true">Panel open</button></div></div>
   </div>
 </div>
@@ -481,7 +486,7 @@ footer{padding-block:36px 56px;color:var(--muted);font-size:13px}
                 <div class="r"><span>Hide sessions idle for over</span><select class="popup" id="sel-idle" data-sel="hideIdle"><option value="30">30 min</option><option value="120">2 h</option><option value="0">Never</option></select></div>
               </div>
               <div class="grp">
-                <div class="r"><span>Glass</span><div class="mseg wide" style="max-width:62%"><button id="w-gs" data-set="glass" data-v="smoke">Smoke</button><button id="w-gc" data-set="glass" data-v="clear">Clear</button><button id="w-gf" data-set="glass" data-v="frost">Frost</button></div></div>
+                <div class="r"><span>Glass</span><div class="mseg wide" style="max-width:62%"><button id="w-gs" data-set="glass" data-v="smoke">Smoke</button><button id="w-gc" data-set="glass" data-v="clear">Clear</button></div></div>
                 <div class="r"><span>Open the panel</span><div class="mseg wide" style="max-width:62%"><button id="w-oc" data-set="openOn" data-v="click">On click</button><button id="w-oh" data-set="openOn" data-v="hover">On hover</button></div></div>
                 <div class="r"><span>Count new tokens only<small>Leaves out cache reads, which are cheap re-reads of earlier context.</small></span><button class="tg" id="tg-new" aria-pressed="false" aria-label="Count new tokens only"></button></div>
               </div>
@@ -699,7 +704,7 @@ const VARIANT={
 };
 
 /* ================= render ================= */
-const islandInner=(withPanel,withNote)=>`<div class="topcap"></div><div class="bar" data-bar-toggle><div class="wing wl"><div class="wi"></div></div><div class="gap"><i class="cam"></i></div><div class="wing wr"><div class="wi"></div></div></div>${withNote?`<div class="nbody"><div><div class="dnote" data-note role="button" tabindex="0"><span class="dn-in"></span></div></div></div>`:""}${withPanel?`<div class="pbody"><div><div class="panel" data-panel></div></div></div>`:""}`;
+const islandInner=(withPanel,withNote)=>`<div class="bgl black"></div><div class="bgl glass"></div><div class="topcap"></div><div class="bar" data-bar-toggle><div class="wing wl"><div class="wi"></div></div><div class="gap"><i class="cam"></i></div><div class="wing wr"><div class="wi"></div></div></div>${withNote?`<div class="nbody"><div><div class="dnote" data-note role="button" tabindex="0"><span class="dn-in"></span></div></div></div>`:""}${withPanel?`<div class="pbody"><div><div class="panel" data-panel></div></div></div>`:""}`;
 document.querySelectorAll("[data-desk]").forEach(d=>d.innerHTML=`<div class="island open" data-island data-style="live" data-live-panel>${islandInner(true,true)}</div>`);
 document.querySelectorAll("[data-static]").forEach(i=>i.innerHTML=islandInner(true));
 document.querySelectorAll("[data-island]").forEach(i=>{if(!i.innerHTML.trim())i.innerHTML=islandInner(false)});

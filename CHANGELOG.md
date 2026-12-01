@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 (2026-11-30)
+
+- Removed the Frost glass style.
+- Macs without a notch get a rounded pill under the menu bar, and a panel rounded on all sides.
+- 5-hour and weekly usage refresh every 5 seconds, using whichever source is newest.
+- The bar stays exactly notch height when closed.
+
 ## 0.1.0 (2026-11-30)
 
 First public release.

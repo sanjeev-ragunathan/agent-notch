@@ -35,6 +35,12 @@ A snug black bar that blends into the notch:
 
 You choose what sits left and right of the camera.
 
+### No notch? No problem
+
+<img src="docs/snapshots/bar-pill.png" width="640" alt="On Macs without a notch, a pill under the menu bar">
+
+On a Mac without a notch (MacBook Air M1, iMac, an external display), Agent Notch floats as a small pill just under the menu bar, top centre, with the same bar, note and panel.
+
 ### A tap on the shoulder
 
 <img src="docs/snapshots/bar-note.png" width="640" alt="The bar grows a line to say which session is done">
