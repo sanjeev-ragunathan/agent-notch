@@ -10,7 +10,24 @@ func runCLI(_ f: () throws -> String) -> Never {
 if args.contains("--install-hooks") { runCLI(Installer.install) }
 if args.contains("--uninstall-hooks") { runCLI(Installer.uninstall) }
 if args.contains("--hooks-status") { runCLI { Installer.isInstalled() ? "installed" : "not installed" } }
-if args.contains("--version") { runCLI { "Agent Notch 0.1.0" } }
+if args.contains("--version") { runCLI { "Agent Notch 0.1.2" } }
+if args.contains("--totals") {
+    // Prints the all-time total the app shows, next to Claude Code's own saved total.
+    MainActor.assumeIsolated {
+        let store = SessionStore()
+        store.start()
+        let deadline = Date().addingTimeInterval(120)
+        while store.scanning && Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.25)) }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        let sc = StatsCache.read()
+        let f = NumberFormatter(); f.numberStyle = .decimal
+        func n(_ x: Int) -> String { f.string(from: NSNumber(value: x)) ?? "\(x)" }
+        print("Claude Code saved total: \(n(sc?.total.total ?? 0)) (saved \(sc?.savedAt.map { Fmt.since($0) + " ago" } ?? "never"))")
+        print("Agent Notch all-time:    \(n(store.allTime.total))  → bar shows \(Fmt.tokens(store.allTime.total))")
+        print("Added since Claude Code saved: \(n(store.allTime.total - (sc?.total.total ?? 0)))")
+    }
+    exit(0)
+}
 if args.contains("--toggle") {
     DistributedNotificationCenter.default().postNotificationName(Notification.Name("dev.agentnotch.toggle"), object: nil, deliverImmediately: true)
     exit(0)

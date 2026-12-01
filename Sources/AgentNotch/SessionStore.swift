@@ -29,6 +29,7 @@ final class SessionStore: ObservableObject {
     private let spool = HookSpool()
     private let stats = SystemStats()
     private var perDay: [String: TokenCount] = [:]
+    private var lastSnapshot = TranscriptScanner.Snapshot()
     private var statsCache: StatsCache?
     private var timer: Timer?
     private var tickCount = 0
@@ -66,7 +67,10 @@ final class SessionStore: ObservableObject {
             }
         }
         if tickCount % 5 == 0 { let l = Limits.read(); if l != limits { limits = l } } // cheap; keeps up with Claude Code refreshing its cache
-        if tickCount % 600 == 0 { statsCache = StatsCache.read(); recomputeTotals() }
+        if tickCount % 10 == 0 { // pick up Claude Code's refreshed total as soon as it saves it
+            let saved = (try? Paths.claudeStatsCache.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            if saved != statsCache?.savedAt { statsCache = StatsCache.read(); recomputeTotals() }
+        }
         // Optionally, finished sessions you haven't opened settle to idle after a while (Settings).
         let clearAfter = TimeInterval(settings.doneClearsAfter * 60)
         for (id, s) in sessions where clearAfter > 0 && s.state == .waiting && s.waitKind == .done {
@@ -115,13 +119,19 @@ final class SessionStore: ObservableObject {
     private func apply(_ snap: TranscriptScanner.Snapshot) {
         tokensBySession = snap.perSession
         perDay = snap.perDay
+        lastSnapshot = snap
         scanning = snap.scanning
         recomputeTotals()
     }
 
+    /// All-time = Claude Code's own total (what `/stats` shows) + only the tokens written to
+    /// transcripts since Claude Code last saved that total. Without its stats file, the
+    /// transcripts alone (which may miss sessions older than Claude Code keeps).
     private func recomputeTotals() {
         today = perDay[TranscriptScanner.localDay()] ?? TokenCount()
-        if let sc = statsCache, let last = sc.lastDay {
+        if let sc = statsCache, let saved = sc.savedAt {
+            allTime = sc.total + lastSnapshot.tokens(since: saved)
+        } else if let sc = statsCache, let last = sc.lastDay {
             allTime = perDay.filter { $0.key > last }.values.reduce(sc.total, +)
         } else {
             allTime = perDay.values.reduce(TokenCount(), +)

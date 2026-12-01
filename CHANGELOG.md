@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 (2026-11-30)
+
+- **Accurate all-time tokens:** the total now starts from Claude Code's own total (what `/stats` shows) and adds only what was used since Claude Code last saved it, minute by minute. Before, it could freeze or lag between Claude Code's saves.
+- Picks up Claude Code's refreshed total within 10 seconds.
+- `--totals` prints the app's total next to Claude Code's, for checking.
+
 ## 0.1.1 (2026-11-30)
 
 - Removed the Frost glass style.

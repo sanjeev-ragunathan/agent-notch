@@ -13,14 +13,24 @@ final class TranscriptScanner {
         var offset: UInt64 = 0
         var sessionId: String
         var perDay: [String: TokenCount] = [:]
+        /// Tokens per minute (key = minutes since 1970), kept for the last few days, so the app can
+        /// add exactly what was used since Claude Code last saved its own all-time total.
+        var perMinute: [Int: TokenCount]? = [:]
         var total = TokenCount()
     }
-    private struct CacheFile: Codable { var version = 1; var files: [String: FileState] }
+    private struct CacheFile: Codable { var version = 2; var files: [String: FileState] }
 
     struct Snapshot {
         var perSession: [String: TokenCount] = [:]
         var perDay: [String: TokenCount] = [:]
+        var perMinute: [Int: TokenCount] = [:]
         var scanning = true
+
+        /// Tokens written to transcripts at or after `date`.
+        func tokens(since date: Date) -> TokenCount {
+            let m = Int(date.timeIntervalSince1970 / 60)
+            return perMinute.filter { $0.key >= m }.values.reduce(TokenCount(), +)
+        }
     }
 
     var onUpdate: ((Snapshot) -> Void)?
@@ -152,6 +162,9 @@ final class TranscriptScanner {
             }
             if !more { break }
         }
+        // Per-minute counts are only needed for the last few days.
+        let oldest = Int(Date().timeIntervalSince1970 / 60) - 3 * 24 * 60
+        st.perMinute = st.perMinute?.filter { $0.key >= oldest }
         files[path] = st
         dirty = true
     }
@@ -175,7 +188,9 @@ final class TranscriptScanner {
         let fresh = i("input_tokens") + i("output_tokens") + i("cache_creation_input_tokens")
         let tc = TokenCount(total: fresh + i("cache_read_input_tokens"), fresh: fresh)
         let id = (m["id"] as? String) ?? (j["requestId"] as? String) ?? (j["uuid"] as? String) ?? UUID().uuidString
-        let day = dayString(j["timestamp"] as? String)
+        let ts = j["timestamp"] as? String
+        let day = dayString(ts)
+        let minute = ts.flatMap { iso.date(from: $0) }.map { Int($0.timeIntervalSince1970 / 60) }
 
         var seen = recent[path] ?? [:]
         let delta = seen[id].map { tc - $0 } ?? tc
@@ -185,6 +200,11 @@ final class TranscriptScanner {
 
         state.total = state.total + delta
         state.perDay[day] = (state.perDay[day] ?? TokenCount()) + delta
+        if let minute, Double(minute * 60) > Date().timeIntervalSince1970 - 3 * 86400 {
+            var pm = state.perMinute ?? [:]
+            pm[minute] = (pm[minute] ?? TokenCount()) + delta
+            state.perMinute = pm
+        }
     }
 
     private func dayString(_ ts: String?) -> String {
@@ -203,6 +223,7 @@ final class TranscriptScanner {
         for f in files.values {
             snap.perSession[f.sessionId] = (snap.perSession[f.sessionId] ?? TokenCount()) + f.total
             for (day, c) in f.perDay { snap.perDay[day] = (snap.perDay[day] ?? TokenCount()) + c }
+            for (m, c) in f.perMinute ?? [:] { snap.perMinute[m] = (snap.perMinute[m] ?? TokenCount()) + c }
         }
         snap.scanning = scanning
         let cb = onUpdate
@@ -213,7 +234,7 @@ final class TranscriptScanner {
 
     private func loadCache() {
         guard let data = try? Data(contentsOf: cacheURL),
-              let c = try? JSONDecoder().decode(CacheFile.self, from: data), c.version == 1 else { return }
+              let c = try? JSONDecoder().decode(CacheFile.self, from: data), c.version == 2 else { return } // older cache: rescan once
         files = c.files
     }
 
@@ -239,6 +260,8 @@ final class TranscriptScanner {
 struct StatsCache {
     var total = TokenCount()
     var lastDay: String?
+    /// When Claude Code last wrote the file: its total covers everything up to this moment.
+    var savedAt: Date?
 
     static func read() -> StatsCache? {
         guard let data = try? Data(contentsOf: Paths.claudeStatsCache),
@@ -251,6 +274,7 @@ struct StatsCache {
             s.total = s.total + TokenCount(total: fresh + i("cacheReadInputTokens"), fresh: fresh)
         }
         s.lastDay = j["lastComputedDate"] as? String
+        s.savedAt = (try? Paths.claudeStatsCache.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         return s
     }
 }
