@@ -21,6 +21,18 @@ struct NotchGeometry: Equatable {
 }
 
 
+extension AnyTransition {
+    /// Panel and note content: appear only once the black shape has mostly grown
+    /// (a short fade and a 6 pt drop), and disappear quickly before it shrinks back.
+    static var contentReveal: AnyTransition {
+        .asymmetric(
+            insertion: .opacity.combined(with: .offset(y: -6))
+                .animation(.easeOut(duration: 0.22).delay(0.16)),
+            removal: .opacity.animation(.easeIn(duration: 0.08))
+        )
+    }
+}
+
 /// Which part of the island a child view is, so the layout can place it.
 enum IslandRole { case background, left, right, note, panel }
 private struct RoleKey: LayoutValueKey { static let defaultValue: IslandRole = .background }
@@ -98,14 +110,14 @@ struct IslandView: View {
                 .layoutValue(key: RoleKey.self, value: .right)
             if let note {
                 NoteRow(session: note) { store.openFromNote() }
-                    .transition(.opacity)
+                    .transition(.contentReveal)
                     .layoutValue(key: RoleKey.self, value: .note)
             }
             if open {
                 PanelView(store: store, settings: settings)
                     .contentShape(Rectangle())
                     .onTapGesture {} // empty panel space shouldn't close it
-                    .transition(.opacity)
+                    .transition(.contentReveal)
                     .layoutValue(key: RoleKey.self, value: .panel)
             }
         }

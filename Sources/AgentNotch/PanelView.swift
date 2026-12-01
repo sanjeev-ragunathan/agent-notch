@@ -80,7 +80,6 @@ struct Chip: View {
     var body: some View {
         Button { store.open(session) } label: {
             HStack(spacing: 6) {
-                Dot(color: color, glow: !dim, size: 6)
                 Text(session.displayName).font(.system(size: 12)).lineLimit(1)
                 if session.state == .working && !session.subagents.isEmpty {
                     Text("\(session.subagents.count)").font(.system(size: 10.5, weight: .semibold, design: .rounded))
@@ -89,7 +88,7 @@ struct Chip: View {
                         .background(Capsule().fill(Palette.sub.opacity(0.14)))
                 }
             }
-            .padding(.horizontal, 9).padding(.vertical, 4)
+            .padding(.horizontal, 10).padding(.vertical, 4)
             .background(Capsule().fill(g.cell))
             .opacity(dim ? 0.7 : 1)
             .contentShape(Capsule())
@@ -128,7 +127,7 @@ struct StackFocusView: View {
                             Text("Also waiting:").font(.system(size: 11.5)).foregroundStyle(g.sub)
                             ForEach(others.prefix(4)) { s in
                                 Button { store.focusId = s.id } label: {
-                                    HStack(spacing: 5) { Dot(color: Palette.wait, size: 6); Text(s.displayName).font(.system(size: 11.5)) }
+                                    Text(s.displayName).font(.system(size: 11.5))
                                         .padding(.horizontal, 8).padding(.vertical, 3)
                                         .background(Capsule().fill(g.cell))
                                 }.buttonStyle(.plain)

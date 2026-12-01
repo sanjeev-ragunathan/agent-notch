@@ -5,6 +5,7 @@ final class SettingsUI: ObservableObject {
     @Published var pane: SettingsView.Pane? = .bar
     @Published var hooks = Installer.isInstalled()
     @Published var message: String?
+    @Published var dropTarget: String?
 }
 
 struct SettingsView: View {
@@ -26,7 +27,7 @@ struct SettingsView: View {
             .navigationSplitViewColumnWidth(170)
         } detail: {
             switch ui.pane ?? .bar {
-            case .bar: BarPane(store: store, settings: settings)
+            case .bar: BarPane(store: store, settings: settings, ui: ui)
             case .panel: PanelPane(settings: settings)
             case .general: GeneralPane(settings: settings, ui: ui)
             }
@@ -38,6 +39,7 @@ struct SettingsView: View {
 private struct BarPane: View {
     @ObservedObject var store: SessionStore
     @ObservedObject var settings: AppSettings
+    @ObservedObject var ui: SettingsUI
 
     var body: some View {
         Form {
@@ -58,78 +60,123 @@ private struct BarPane: View {
             }
             Section {
                 HStack(alignment: .top, spacing: 10) {
-                    column("Left of camera", \.left, other: \.right)
+                    column("Left of camera", .left)
                     VStack(spacing: 4) {
                         Circle().fill(Color(hex: 0x1B2233)).overlay(Circle().stroke(.black, lineWidth: 2)).frame(width: 12, height: 12)
                         Text("camera").font(.caption2).foregroundStyle(.secondary)
                     }
                     .padding(.top, 26)
-                    column("Right of camera", \.right, other: \.left)
+                    column("Right of camera", .right)
                 }
                 .padding(.vertical, 4)
+                Text("Drag pieces to reorder them or move them across the camera. Drag a piece onto Add to take it out of the bar.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("Add") {
                 if settings.unusedItems.isEmpty {
                     Text("Everything is in the bar.").foregroundStyle(.secondary)
                 }
-                ForEach(settings.unusedItems) { item in
-                    HStack {
+                FlowLayout(spacing: 6) {
+                    ForEach(settings.unusedItems) { item in
                         Text(item.label)
-                        Spacer()
-                        Button("Add left") { settings.left.append(item) }
-                        Button("Add right") { settings.right.append(item) }
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .background(Capsule().strokeBorder(.secondary.opacity(0.4)))
+                            .contentShape(Capsule())
+                            .draggable(item.rawValue) { dragPreview(item) }
+                            .onTapGesture(count: 2) { _ = place(item.rawValue, .right, before: nil) }
+                            .help("Drag into the bar, or double-click to add it on the right")
                     }
                 }
+                .padding(.vertical, 2)
+                .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8).fill(ui.dropTarget == "pool" ? Color.accentColor.opacity(0.12) : .clear))
+                .dropDestination(for: String.self) { vals, _ in
+                    guard let raw = vals.first, let item = BarItem(rawValue: raw) else { return false }
+                    withAnimation(.snappy) { settings.left.removeAll { $0 == item }; settings.right.removeAll { $0 == item } }
+                    return true
+                } isTargeted: { setTarget("pool", $0) }
             }
         }
         .formStyle(.grouped)
         .navigationTitle("Notch bar")
     }
 
-    private func column(_ title: String, _ key: ReferenceWritableKeyPath<AppSettings, [BarItem]>,
-                        other: ReferenceWritableKeyPath<AppSettings, [BarItem]>) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+    enum Side { case left, right }
+
+    private func items(_ side: Side) -> [BarItem] { side == .left ? settings.left : settings.right }
+
+    private func column(_ title: String, _ side: Side) -> some View {
+        let key = "\(side)-end"
+        return VStack(alignment: .leading, spacing: 6) {
             Text(title.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            VStack(spacing: 5) { slotList(key, other: other) }
-                .padding(6)
-                .frame(maxWidth: .infinity, minHeight: 40, alignment: .top)
-                .background(RoundedRectangle(cornerRadius: 8).strokeBorder(.secondary.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+            VStack(spacing: 5) {
+                if items(side).isEmpty {
+                    Text("Drop pieces here").font(.callout).foregroundStyle(.secondary).padding(6)
+                }
+                ForEach(items(side)) { chip($0, side) }
+            }
+            .padding(6)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .top)
+            .background(RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(ui.dropTarget == key ? Color.accentColor : .secondary.opacity(0.35),
+                              style: StrokeStyle(lineWidth: ui.dropTarget == key ? 2 : 1, dash: [4, 3])))
+            .dropDestination(for: String.self) { vals, _ in place(vals.first, side, before: nil) }
+                isTargeted: { setTarget(key, $0) }
         }
         .frame(maxWidth: .infinity)
     }
 
-    @ViewBuilder
-    private func slotList(_ key: ReferenceWritableKeyPath<AppSettings, [BarItem]>, other: ReferenceWritableKeyPath<AppSettings, [BarItem]>) -> some View {
-        let items = settings[keyPath: key]
-        if items.isEmpty { Text("Empty").font(.callout).foregroundStyle(.secondary).padding(6) }
-        ForEach(Array(items.enumerated()), id: \.element) { i, item in
-            HStack(spacing: 4) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(item.label).lineLimit(1)
-                    if item == .attn && settings.attnMode != .bar {
-                        Text("shown as the drop-down note").font(.caption2).foregroundStyle(.secondary)
-                    }
+    private func chip(_ item: BarItem, _ side: Side) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "line.3.horizontal").font(.caption).foregroundStyle(.tertiary)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(item.label).lineLimit(1)
+                if item == .attn && settings.attnMode != .bar {
+                    Text("shown as the drop-down note").font(.caption2).foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 4)
-                Button { move(key, i, -1) } label: { Image(systemName: "chevron.left") }.disabled(i == 0).help("Move earlier")
-                Button { move(key, i, 1) } label: { Image(systemName: "chevron.right") }.disabled(i == items.count - 1).help("Move later")
-                Button { let x = settings[keyPath: key].remove(at: i); settings[keyPath: other].append(x) } label: {
-                    Image(systemName: "arrow.left.arrow.right")
-                }.help("Move to the other side of the camera")
-                Button { settings[keyPath: key].remove(at: i) } label: { Image(systemName: "xmark") }.help("Remove")
             }
-            .buttonStyle(.borderless)
-            .padding(.horizontal, 8).padding(.vertical, 5)
-            .background(RoundedRectangle(cornerRadius: 6).fill(.quaternary))
+            Spacer(minLength: 4)
+            Button {
+                withAnimation(.snappy) { settings.left.removeAll { $0 == item }; settings.right.removeAll { $0 == item } }
+            } label: { Image(systemName: "xmark") }
+            .buttonStyle(.borderless).help("Remove")
         }
+        .padding(.horizontal, 8).padding(.vertical, 5)
+        .background(RoundedRectangle(cornerRadius: 6).fill(.quaternary))
+        .overlay(alignment: .top) {
+            if ui.dropTarget == item.rawValue {
+                Capsule().fill(Color.accentColor).frame(height: 2).offset(y: -3.5)
+            }
+        }
+        .contentShape(Rectangle())
+        .draggable(item.rawValue) { dragPreview(item) }
+        .dropDestination(for: String.self) { vals, _ in place(vals.first, side, before: item) }
+            isTargeted: { setTarget(item.rawValue, $0) }
     }
 
-    private func move(_ key: ReferenceWritableKeyPath<AppSettings, [BarItem]>, _ i: Int, _ d: Int) {
-        var arr = settings[keyPath: key]
-        let j = i + d
-        guard arr.indices.contains(j) else { return }
-        arr.swapAt(i, j)
-        settings[keyPath: key] = arr
+    private func dragPreview(_ item: BarItem) -> some View {
+        Text(item.label)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(RoundedRectangle(cornerRadius: 6).fill(.regularMaterial))
+    }
+
+    private func setTarget(_ key: String, _ on: Bool) {
+        if on { ui.dropTarget = key } else if ui.dropTarget == key { ui.dropTarget = nil }
+    }
+
+    /// Put a dragged piece on a side, before another piece (or at the end).
+    private func place(_ raw: String?, _ side: Side, before: BarItem?) -> Bool {
+        guard let raw, let item = BarItem(rawValue: raw), item != before else { return false }
+        var l = settings.left.filter { $0 != item }
+        var r = settings.right.filter { $0 != item }
+        if side == .left {
+            l.insert(item, at: before.flatMap { l.firstIndex(of: $0) } ?? l.endIndex)
+        } else {
+            r.insert(item, at: before.flatMap { r.firstIndex(of: $0) } ?? r.endIndex)
+        }
+        withAnimation(.snappy) { settings.left = l; settings.right = r }
+        ui.dropTarget = nil
+        return true
     }
 }
 
