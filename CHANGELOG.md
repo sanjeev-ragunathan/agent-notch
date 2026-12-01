@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 (2026-12-01)
+
+- **New name: OpenNotch** (was Agent Notch). Your settings, backups and Claude Code connection move over automatically the first time it runs; `setup.sh` and the installer remove the old app.
+- **Install in one line:** `curl -fsSL https://sanjeevragunathan.com/opennotch/install.sh | sh`, with no "Open Anyway" step. Also on Homebrew: `brew install --cask sanjeev-ragunathan/tap/opennotch`.
+- **Opens the exact Claude Desktop session** you click, and shows Desktop's own session titles.
+- **Markdown in previews:** bold, italics, code and links render in Needs you.
+- **Macs without a notch** get a real-looking black notch at the top edge (the floating pill is still in Settings).
+- Website: the drop-down note widens evenly in every browser, Compact columns fit, both panel options sit in equal tiles, and Download shows a short guide for macOS's first-open prompt.
+- Settings: the bar preview shows your own desktop picture.
+
 ## 0.1.3 (2026-11-30)
 
 - **Total tokens match Claude Code's `/stats`:** Claude Code's saved totals for past days, plus a live count for today, counted the same way it counts (every saved record).

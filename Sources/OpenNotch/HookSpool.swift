@@ -1,6 +1,6 @@
 import Foundation
 
-/// One Claude Code hook event, as written by `agent-notch-hook` into ~/.agent-notch/spool/.
+/// One Claude Code hook event, as written by `opennotch-hook` into ~/.opennotch/spool/.
 struct HookEvent {
     let time: Date
     let name: String
@@ -21,7 +21,7 @@ final class HookSpool {
     var onEvents: (([HookEvent]) -> Void)?
     private var source: DispatchSourceFileSystemObject?
     private var fd: Int32 = -1
-    private let queue = DispatchQueue(label: "agentnotch.spool", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "opennotch.spool", qos: .userInitiated)
 
     func start() {
         Paths.ensureAppDirs()

@@ -26,7 +26,7 @@ struct MascotView: View {
             }
         }
         .frame(width: size, height: size * 16 / 18)
-        .accessibilityLabel("Agent Notch mascot, \(String(describing: state))")
+        .accessibilityLabel("OpenNotch mascot, \(String(describing: state))")
     }
 }
 
@@ -68,7 +68,7 @@ final class BitLayerView: NSView {
         timer?.invalidate()
         guard window != nil else { return }
         draw()
-        if ProcessInfo.processInfo.environment["AGENT_NOTCH_STILL"] != nil { return }
+        if ProcessInfo.processInfo.environment["OPENNOTCH_STILL"] != nil { return }
         // 8 fps while active; idle needs ~1 frame a second.
         let interval = state == .idle ? 1.0 : 0.125
         let tm = Timer(timeInterval: interval, repeats: true) { [weak self] _ in

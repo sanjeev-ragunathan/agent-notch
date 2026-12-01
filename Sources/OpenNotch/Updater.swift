@@ -2,13 +2,13 @@ import AppKit
 
 /// Optional update checks (off by default; Settings → General).
 ///
-/// When turned on, once a day Agent Notch asks GitHub for the latest release of this repo.
+/// When turned on, once a day OpenNotch asks GitHub for the latest release of this repo.
 /// That request carries nothing about you or your sessions. Installing downloads the release's
-/// AgentNotch.dmg (only from this repo's releases), swaps the app in place and relaunches it.
+/// OpenNotch.dmg (only from this repo's releases), swaps the app in place and relaunches it.
 @MainActor
 final class Updater: ObservableObject {
     static let shared = Updater()
-    static let repo = "sanjeev-ragunathan/agent-notch"
+    static let repo = "sanjeev-ragunathan/opennotch"
 
     struct Release: Equatable {
         let version: String
@@ -42,7 +42,7 @@ final class Updater: ObservableObject {
         do {
             var req = URLRequest(url: URL(string: "https://api.github.com/repos/\(Self.repo)/releases/latest")!)
             req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-            req.setValue("AgentNotch/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+            req.setValue("OpenNotch/\(currentVersion)", forHTTPHeaderField: "User-Agent")
             req.timeoutInterval = 15
             let (data, _) = try await URLSession.shared.data(for: req)
             guard let j = try JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -54,7 +54,7 @@ final class Updater: ObservableObject {
             let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
             let assets = j["assets"] as? [[String: Any]] ?? []
             let dmg = assets.compactMap { a -> URL? in
-                guard (a["name"] as? String) == "AgentNotch.dmg",
+                guard (a["name"] as? String) == "OpenNotch.dmg",
                       let s = a["browser_download_url"] as? String, let u = URL(string: s), Self.trusted(u) else { return nil }
                 return u
             }.first
@@ -93,22 +93,22 @@ final class Updater: ObservableObject {
         let dest = Bundle.main.bundleURL
         guard dest.pathExtension == "app" else { status = "Updates only work from the installed app."; return }
         do {
-            let work = FileManager.default.temporaryDirectory.appendingPathComponent("agent-notch-update-\(UUID().uuidString)")
+            let work = FileManager.default.temporaryDirectory.appendingPathComponent("opennotch-update-\(UUID().uuidString)")
             try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
             let (tmp, _) = try await URLSession.shared.download(from: rel.dmg)
-            let dmg = work.appendingPathComponent("AgentNotch.dmg")
+            let dmg = work.appendingPathComponent("OpenNotch.dmg")
             try FileManager.default.moveItem(at: tmp, to: dmg)
             status = "Installing \(rel.version)…"
             let mount = work.appendingPathComponent("mnt")
             try await Self.run("/usr/bin/hdiutil", ["attach", "-nobrowse", "-readonly", "-mountpoint", mount.path, dmg.path])
             defer { Task { try? await Self.run("/usr/bin/hdiutil", ["detach", "-quiet", mount.path]) } }
-            let newApp = mount.appendingPathComponent("Agent Notch.app")
+            let newApp = mount.appendingPathComponent("OpenNotch.app")
             guard let info = NSDictionary(contentsOf: newApp.appendingPathComponent("Contents/Info.plist")),
                   info["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier else {
-                status = "The download didn't contain Agent Notch. Nothing was changed."
+                status = "The download didn't contain OpenNotch. Nothing was changed."
                 return
             }
-            let staged = work.appendingPathComponent("Agent Notch.app")
+            let staged = work.appendingPathComponent("OpenNotch.app")
             try await Self.run("/usr/bin/ditto", [newApp.path, staged.path])
             _ = try FileManager.default.replaceItemAt(dest, withItemAt: staged)
             status = "Restarting…"
@@ -132,7 +132,7 @@ final class Updater: ObservableObject {
             try p.run()
             p.waitUntilExit()
             if p.terminationStatus != 0 {
-                throw NSError(domain: "AgentNotch.Updater", code: Int(p.terminationStatus),
+                throw NSError(domain: "OpenNotch.Updater", code: Int(p.terminationStatus),
                               userInfo: [NSLocalizedDescriptionKey: "\(URL(fileURLWithPath: tool).lastPathComponent) failed"])
             }
         }.value

@@ -181,12 +181,27 @@ private struct BarPane: View {
 }
 
 /// A live copy of the closed bar for the settings window.
-private struct BarPreview: View {
+struct BarPreview: View {
     @ObservedObject var store: SessionStore
     @ObservedObject var settings: AppSettings
+    /// The top of your own desktop picture behind the preview (snapshots set a fixed photo).
+    static var backdrop: NSImage? = {
+        guard let screen = NSScreen.main, let url = NSWorkspace.shared.desktopImageURL(for: screen) else { return nil }
+        return NSImage(contentsOf: url)
+    }()
     var body: some View {
         ZStack(alignment: .top) {
-            LinearGradient(colors: [Color(hex: 0x3C5D12), Color(hex: 0x1F3309)], startPoint: .top, endPoint: .bottom)
+            if let img = Self.backdrop {
+                GeometryReader { g in
+                    let scale = max(g.size.width / max(img.size.width, 1), 0.01)
+                    Image(nsImage: img).resizable().interpolation(.medium)
+                        .frame(width: g.size.width, height: img.size.height * scale)
+                        .frame(width: g.size.width, height: g.size.height, alignment: .top)
+                        .clipped()
+                }
+            } else {
+                LinearGradient(colors: [Color(hex: 0x3C5D12), Color(hex: 0x1F3309)], startPoint: .top, endPoint: .bottom)
+            }
             HStack(spacing: 0) {
                 side(settings.left).padding(.leading, 12).padding(.trailing, 9)
                 ZStack { Color.black; Circle().fill(Color(hex: 0x1B2233)).frame(width: 8, height: 8) }.frame(width: 150)
@@ -263,7 +278,7 @@ private struct GeneralPane: View {
                 Toggle("Soft sound when a session needs you", isOn: $settings.sound)
                 Toggle(isOn: $settings.externalDisplays) {
                     Text("Use on Macs without a notch")
-                    Text("Shows Agent Notch at the top centre of the main display.")
+                    Text("Shows OpenNotch at the top centre of the main display.")
                 }
                 if settings.externalDisplays {
                     Picker("Without a notch, look like", selection: $settings.noNotchStyle) {
@@ -290,13 +305,13 @@ private struct GeneralPane: View {
             Section("Updates") {
                 Toggle(isOn: $settings.checkUpdates) {
                     Text("Check for updates automatically")
-                    Text("Once a day, Agent Notch asks GitHub whether a newer version exists. Nothing about you or your sessions is sent. Off by default.")
+                    Text("Once a day, OpenNotch asks GitHub whether a newer version exists. Nothing about you or your sessions is sent. Off by default.")
                 }
                 UpdateRow(updater: Updater.shared)
             }
             Section("Claude Code connection") {
                 LabeledContent("Hooks", value: hooks ? "Installed" : "Not installed")
-                Text("Hooks tell Agent Notch the moment a session starts working or needs you. Without them it falls back to Claude Code's session list, which is slower and can't tell \"done\" from \"needs permission\".")
+                Text("Hooks tell OpenNotch the moment a session starts working or needs you. Without them it falls back to Claude Code's session list, which is slower and can't tell \"done\" from \"needs permission\".")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack {
                     Button(hooks ? "Reinstall hooks" : "Install hooks") { run(Installer.install) }

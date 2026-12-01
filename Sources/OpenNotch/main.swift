@@ -5,12 +5,19 @@ import ServiceManagement
 // (after backing it up) and never start the UI.
 let args = CommandLine.arguments
 func runCLI(_ f: () throws -> String) -> Never {
-    do { print(try f()); exit(0) } catch { FileHandle.standardError.write(Data("Agent Notch: \(error.localizedDescription)\n".utf8)); exit(1) }
+    do { print(try f()); exit(0) } catch { FileHandle.standardError.write(Data("OpenNotch: \(error.localizedDescription)\n".utf8)); exit(1) }
 }
-if args.contains("--install-hooks") { runCLI(Installer.install) }
+if args.contains("--install-hooks") {
+    // Moving over from Agent Notch (the old name)? Bring its folder along and update its entries first.
+    runCLI {
+        if ProcessInfo.processInfo.environment["OPENNOTCH_CLAUDE_SETTINGS"] == nil { Migration.fromAgentNotch() } // tests use a copy; leave real folders alone
+        Installer.migrateLegacy()
+        return try Installer.install()
+    }
+}
 if args.contains("--uninstall-hooks") { runCLI(Installer.uninstall) }
 if args.contains("--hooks-status") { runCLI { Installer.isInstalled() ? "installed" : "not installed" } }
-if args.contains("--version") { runCLI { "Agent Notch 0.1.3" } }
+if args.contains("--version") { runCLI { "OpenNotch " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev") } }
 if args.contains("--totals") {
     // Prints the all-time total the app shows, next to Claude Code's own saved total.
     MainActor.assumeIsolated {
@@ -23,7 +30,7 @@ if args.contains("--totals") {
         let f = NumberFormatter(); f.numberStyle = .decimal
         func n(_ x: Int) -> String { f.string(from: NSNumber(value: x)) ?? "\(x)" }
         print("Claude Code saved total: \(n(sc?.total.total ?? 0)) (saved \(sc?.savedAt.map { Fmt.since($0) + " ago" } ?? "never"))")
-        print("Agent Notch all-time:    \(n(store.allTime.total))  → bar shows \(Fmt.tokens(store.allTime.total))")
+        print("OpenNotch all-time:    \(n(store.allTime.total))  → bar shows \(Fmt.tokens(store.allTime.total))")
         print("Added since Claude Code saved: \(n(store.allTime.total - (sc?.total.total ?? 0)))")
     }
     exit(0)
@@ -42,7 +49,7 @@ if args.contains("--check-update") || args.contains("--self-update") {
     exit(1)
 }
 if args.contains("--toggle") {
-    DistributedNotificationCenter.default().postNotificationName(Notification.Name("dev.agentnotch.toggle"), object: nil, deliverImmediately: true)
+    DistributedNotificationCenter.default().postNotificationName(Notification.Name("dev.opennotch.toggle"), object: nil, deliverImmediately: true)
     exit(0)
 }
 if args.contains("--geometry") {
@@ -58,6 +65,9 @@ if let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count {
     MainActor.assumeIsolated { Snapshot.run(to: URL(fileURLWithPath: args[i + 1])) }
     exit(0)
 }
+
+// Bring over the folder and preferences from Agent Notch (the old name) before settings load.
+if !args.contains("--demo") { Migration.fromAgentNotch() }
 
 MainActor.assumeIsolated {
     let app = NSApplication.shared

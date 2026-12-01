@@ -1,6 +1,6 @@
 # Code of Conduct
 
-We want Agent Notch to be a friendly project that anyone can contribute to, whatever their experience, background or identity.
+We want OpenNotch to be a friendly project that anyone can contribute to, whatever their experience, background or identity.
 
 ## Expected
 

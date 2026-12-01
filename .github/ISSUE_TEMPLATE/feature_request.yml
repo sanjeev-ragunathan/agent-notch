@@ -1,5 +1,5 @@
 name: Idea or feature request
-description: Suggest something that would make Agent Notch better
+description: Suggest something that would make OpenNotch better
 labels: [enhancement]
 body:
   - type: textarea

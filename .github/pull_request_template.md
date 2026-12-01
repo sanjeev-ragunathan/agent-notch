@@ -4,12 +4,12 @@
 
 ## Screenshots
 
-<!-- For UI changes: before / after. `.build/debug/AgentNotch --snapshot docs/snapshots` renders them. -->
+<!-- For UI changes: before / after. `.build/debug/OpenNotch --snapshot docs/snapshots` renders them. -->
 
 ## Checklist
 
 - [ ] `swift build` passes
-- [ ] Tried it in the real app (`./scripts/build-app.sh`, then open `build/Agent Notch.app`)
+- [ ] Tried it in the real app (`./scripts/build-app.sh`, then open `build/OpenNotch.app`)
 - [ ] No network calls, hooks stay async, settings.json is only merged after a backup (see CONTRIBUTING.md)
 - [ ] Idle CPU still near zero (Activity Monitor)
 - [ ] CHANGELOG.md updated if users will notice

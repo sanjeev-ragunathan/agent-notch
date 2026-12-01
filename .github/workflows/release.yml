@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag like v0.2.0 to build AgentNotch.dmg and publish a GitHub Release.
-# The website's Download button points at releases/latest/download/AgentNotch.dmg.
+# Push a tag like v0.2.0 to build OpenNotch.dmg and publish a GitHub Release.
+# The website's Download button points at releases/latest/download/OpenNotch.dmg.
 on:
   push:
     tags: ["v*"]
@@ -26,9 +26,9 @@ jobs:
         run: |
           NOTES=$(awk '/^## /{n++} n==1' CHANGELOG.md)
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" build/AgentNotch.dmg --clobber
+            gh release upload "$TAG" build/OpenNotch.dmg --clobber
           else
-            gh release create "$TAG" build/AgentNotch.dmg --title "Agent Notch ${TAG#v}" --notes "$NOTES
+            gh release create "$TAG" build/OpenNotch.dmg --title "OpenNotch ${TAG#v}" --notes "$NOTES
 
-          **Install:** download AgentNotch.dmg, drag Agent Notch to Applications, open it, then choose **Open Anyway** in System Settings → Privacy & Security (the app isn't notarised yet)."
+          **Install:** download OpenNotch.dmg, drag OpenNotch to Applications, open it, then choose **Open Anyway** in System Settings → Privacy & Security (the app isn't notarised yet)."
           fi

@@ -12,8 +12,8 @@ enum Paths {
     static let claudeStatsCache = claudeDir.appendingPathComponent("stats-cache.json")
     static let claudeJSON = home.appendingPathComponent(".claude.json")
 
-    // Agent Notch's own folder
-    static let appDir = home.appendingPathComponent(".agent-notch")
+    // OpenNotch's own folder
+    static let appDir = home.appendingPathComponent(".opennotch")
     static let bin = appDir.appendingPathComponent("bin")
     static let spool = appDir.appendingPathComponent("spool")
     static let backups = appDir.appendingPathComponent("backups")
@@ -21,8 +21,8 @@ enum Paths {
     static let pidFile = appDir.appendingPathComponent("app.pid")
     static let statusLineSnapshot = appDir.appendingPathComponent("statusline.json")
     static let statusLineOriginal = appDir.appendingPathComponent("statusline-original")
-    static let hookScript = bin.appendingPathComponent("agent-notch-hook")
-    static let statusLineScript = bin.appendingPathComponent("agent-notch-statusline")
+    static let hookScript = bin.appendingPathComponent("opennotch-hook")
+    static let statusLineScript = bin.appendingPathComponent("opennotch-statusline")
 
     static func ensureAppDirs() {
         for d in [appDir, bin, spool, backups, cache] {

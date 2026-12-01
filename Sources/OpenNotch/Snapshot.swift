@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// `AgentNotch --snapshot <folder>` renders the bar and panel with demo data to PNGs.
+/// `OpenNotch --snapshot <folder>` renders the bar and panel with demo data to PNGs.
 /// Used for the README and for checking the design without screen-recording permission.
 @MainActor
 enum Snapshot {
@@ -69,7 +69,7 @@ enum Snapshot {
             HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 18) {
                     MascotView(state: .working, size: 92)
-                    Text("Agent Notch").font(.system(size: 64, weight: .semibold, design: .serif)).foregroundStyle(.white)
+                    Text("OpenNotch").font(.system(size: 64, weight: .semibold, design: .serif)).foregroundStyle(.white)
                     Text("Everything Claude Code is doing on your Mac,\nlive around the MacBook notch.")
                         .font(.system(size: 24)).foregroundStyle(Color(hex: 0xE8DDD2)).lineSpacing(4)
                     HStack(spacing: 10) {
@@ -97,5 +97,33 @@ enum Snapshot {
             print("› banner.png")
         }
         (settings.layout, settings.attnMode, settings.left, settings.right) = saved
+        settingsShots(store: store, settings: settings, dir: dir)
+    }
+
+    /// The real Settings window, one PNG per pane (drawn offscreen from the actual views).
+    static func settingsShots(store: SessionStore, settings: AppSettings, dir: URL) {
+        _ = NSApplication.shared
+        BarPreview.backdrop = NSImage(contentsOf: dir.deletingLastPathComponent().appendingPathComponent("goldengate.jpg"))
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+        for (pane, name) in [(SettingsView.Pane.bar, "settings-bar"), (.panel, "settings-panel"), (.general, "settings-general")] {
+            let ui = SettingsUI()
+            ui.pane = pane
+            let size = NSSize(width: 820, height: 640)
+            let w = NSWindow(contentRect: NSRect(origin: NSPoint(x: -4000, y: -4000), size: size),
+                             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                             backing: .buffered, defer: false)
+            w.title = "Settings"
+            w.titlebarAppearsTransparent = true
+            w.appearance = NSAppearance(named: .darkAqua)
+            w.contentView = NSHostingView(rootView: SettingsView(store: store, settings: settings, ui: ui))
+            w.orderFrontRegardless()
+            for _ in 0..<6 { RunLoop.main.run(until: Date().addingTimeInterval(0.15)) }
+            guard let view = w.contentView?.superview ?? w.contentView,
+                  let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+            view.cacheDisplay(in: view.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("\(name).png"))
+            w.orderOut(nil)
+            print("› \(name).png")
+        }
     }
 }

@@ -1,17 +1,20 @@
 import Foundation
 
-/// Adds and removes Agent Notch's hooks and status line in ~/.claude/settings.json.
+/// Adds and removes OpenNotch's hooks and status line in ~/.claude/settings.json.
 /// Always backs the file up first, merges (never overwrites other settings or hooks),
 /// and only ever removes entries it added itself.
 enum Installer {
     static let events = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PermissionRequest", "Notification",
                          "Stop", "SubagentStart", "SubagentStop", "SessionEnd"]
-    static let marker = "agent-notch-hook"
-    static let statusMarker = "agent-notch-statusline"
+    static let marker = "opennotch-hook"
+    static let statusMarker = "opennotch-statusline"
+    /// Entries written before the rename (Agent Notch, up to 0.1.3). Treated as ours.
+    static let legacyMarkers = ["agent-notch-hook"]
+    static let legacyStatusMarker = "agent-notch-statusline"
 
-    /// Tests point this at a copy via AGENT_NOTCH_CLAUDE_SETTINGS.
+    /// Tests point this at a copy via OPENNOTCH_CLAUDE_SETTINGS.
     static var settingsURL: URL {
-        if let p = ProcessInfo.processInfo.environment["AGENT_NOTCH_CLAUDE_SETTINGS"], !p.isEmpty { return URL(fileURLWithPath: p) }
+        if let p = ProcessInfo.processInfo.environment["OPENNOTCH_CLAUDE_SETTINGS"], !p.isEmpty { return URL(fileURLWithPath: p) }
         return Paths.claudeSettings
     }
 
@@ -59,7 +62,43 @@ enum Installer {
 
     static func isOurs(_ group: Any) -> Bool {
         guard let g = group as? [String: Any], let hooks = g["hooks"] as? [[String: Any]] else { return false }
-        return hooks.contains { ($0["command"] as? String)?.contains(marker) == true }
+        return hooks.contains { h in
+            guard let c = h["command"] as? String else { return false }
+            return c.contains(marker) || legacyMarkers.contains(where: c.contains)
+        }
+    }
+
+    static func isLegacy(_ group: Any) -> Bool {
+        guard let g = group as? [String: Any], let hooks = g["hooks"] as? [[String: Any]] else { return false }
+        return hooks.contains { h in (h["command"] as? String).map { c in legacyMarkers.contains(where: c.contains) } ?? false }
+    }
+
+    /// After the rename: if settings.json still points at the old Agent Notch scripts, switch those
+    /// entries to OpenNotch's (backed up first). Only touches entries the old app added.
+    @discardableResult
+    static func migrateLegacy() -> Bool {
+        guard var s = try? read() else { return false }
+        let hooks = s["hooks"] as? [String: Any] ?? [:]
+        let legacyHooks = hooks.values.contains { ($0 as? [Any])?.contains(where: isLegacy) == true }
+        let legacyStatus = ((s["statusLine"] as? [String: Any])?["command"] as? String)?.contains(legacyStatusMarker) == true
+        guard legacyHooks || legacyStatus else { return false }
+        do {
+            try backup()
+            var next = hooks
+            for (ev, val) in hooks {
+                guard var groups = val as? [Any] else { continue }
+                groups.removeAll(where: isLegacy)
+                next[ev] = groups.isEmpty ? nil : groups
+            }
+            s["hooks"] = next.isEmpty ? nil : next
+            if legacyStatus, var sl = s["statusLine"] as? [String: Any] {
+                sl["command"] = quoted(Paths.statusLineScript.path)   // the user's own line, if any, is kept in statusline-original
+                s["statusLine"] = sl
+            }
+            try write(s)
+            if legacyHooks { _ = try install() }
+            return true
+        } catch { return false }
     }
 
     static func isInstalled() -> Bool {
@@ -69,11 +108,11 @@ enum Installer {
 
     static func quoted(_ path: String) -> String { "\"\(path)\"" }
 
-    /// Copies the two helper scripts bundled inside the app to ~/.agent-notch/bin, so the
+    /// Copies the two helper scripts bundled inside the app to ~/.opennotch/bin, so the
     /// downloaded app works without running setup.sh. Refreshed on every launch.
     static func installHelpers() {
         Paths.ensureAppDirs()
-        for (name, dest) in [("agent-notch-hook", Paths.hookScript), ("agent-notch-statusline", Paths.statusLineScript)] {
+        for (name, dest) in [("opennotch-hook", Paths.hookScript), ("opennotch-statusline", Paths.statusLineScript)] {
             guard let src = Bundle.main.resourceURL?.appendingPathComponent(name),
                   FileManager.default.fileExists(atPath: src.path) else { continue }
             try? FileManager.default.removeItem(at: dest)
@@ -152,12 +191,12 @@ enum Installer {
                 statusNote = "Your original status line is restored."
             } else {
                 s["statusLine"] = nil
-                statusNote = "Removed the Agent Notch status line."
+                statusNote = "Removed the OpenNotch status line."
             }
             try? FileManager.default.removeItem(at: Paths.statusLineOriginal)
         }
         try write(s)
-        var lines = ["Removed \(removed) Agent Notch hook entr\(removed == 1 ? "y" : "ies").", statusNote]
+        var lines = ["Removed \(removed) OpenNotch hook entr\(removed == 1 ? "y" : "ies").", statusNote]
         if let backupURL { lines.append("Backup: \(backupURL.path)") }
         return lines.joined(separator: "\n")
     }

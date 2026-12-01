@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "AgentNotch",
+    name: "OpenNotch",
     platforms: [.macOS("15.0")],
     targets: [
         .executableTarget(
-            name: "AgentNotch",
-            path: "Sources/AgentNotch",
+            name: "OpenNotch",
+            path: "Sources/OpenNotch",
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("SwiftUI"),

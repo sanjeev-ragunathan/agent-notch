@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         try? String(getpid()).write(to: Paths.pidFile, atomically: true, encoding: .utf8)
         if demo { store.injectDemo() }
         Installer.installHelpers()
+        Installer.migrateLegacy()
         store.start()
         Updater.shared.start()
 
@@ -31,8 +32,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         notch.show()
         setUpStatusItem()
         hotKey = HotKey { [weak self] in self?.store.toggleOpen() }
-        // `AgentNotch --toggle` (or any script posting this notification) opens/closes the panel.
-        DistributedNotificationCenter.default().addObserver(forName: Notification.Name("dev.agentnotch.toggle"), object: nil, queue: .main) { [weak self] _ in
+        // `OpenNotch --toggle` (or any script posting this notification) opens/closes the panel.
+        DistributedNotificationCenter.default().addObserver(forName: Notification.Name("dev.opennotch.toggle"), object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.store.toggleOpen() }
         }
 
@@ -64,9 +65,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard !UserDefaults.standard.bool(forKey: key), !Installer.isInstalled() else { return }
         UserDefaults.standard.set(true, forKey: key)
         let alert = NSAlert()
-        alert.messageText = "Connect Agent Notch to Claude Code?"
+        alert.messageText = "Connect OpenNotch to Claude Code?"
         alert.informativeText = """
-        Agent Notch adds a few hooks and a status line to ~/.claude/settings.json so it knows the moment a session starts working, finishes, or needs you, and can show your 5-hour and weekly usage.
+        OpenNotch adds a few hooks and a status line to ~/.claude/settings.json so it knows the moment a session starts working, finishes, or needs you, and can show your 5-hour and weekly usage.
 
         Your file is backed up first and your own settings are kept. You can remove everything later from Settings → General.
         """
@@ -91,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func setUpStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = Bit.menuBarImage(state: .idle)
-        statusItem.button?.toolTip = "Agent Notch"
+        statusItem.button?.toolTip = "OpenNotch"
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
@@ -130,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         login.target = self
         menu.addItem(login)
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit Agent Notch", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit OpenNotch", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
     }
@@ -145,7 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 560),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
-            w.title = "Agent Notch Settings"
+            w.title = "OpenNotch Settings"
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: SettingsView(store: store, settings: settings, ui: SettingsUI()))
             w.center()

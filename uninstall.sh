@@ -1,36 +1,36 @@
 #!/bin/sh
-# Agent Notch uninstall: removes only what setup added.
-# - Agent Notch's hooks and status line in ~/.claude/settings.json (backed up first;
+# OpenNotch uninstall: removes only what setup added.
+# - OpenNotch's hooks and status line in ~/.claude/settings.json (backed up first;
 #   your own hooks and status line are kept or restored)
-# - ~/Applications/Agent Notch.app and the login item
-# - ~/.agent-notch (helper scripts, cache); settings backups are kept unless you pass --purge
+# - ~/Applications/OpenNotch.app and the login item
+# - ~/.opennotch (helper scripts, cache); settings backups are kept unless you pass --purge
 set -e
 cd "$(dirname "$0")"
-APP="$HOME/Applications/Agent Notch.app"
-BIN="$APP/Contents/MacOS/AgentNotch"
+APP="$HOME/Applications/OpenNotch.app"
+BIN="$APP/Contents/MacOS/OpenNotch"
 
-echo "Quitting Agent Notch…"
-osascript -e 'tell application id "dev.agentnotch.AgentNotch" to quit' >/dev/null 2>&1 || true
+echo "Quitting OpenNotch…"
+osascript -e 'tell application id "dev.opennotch.OpenNotch" to quit' >/dev/null 2>&1 || true
 sleep 1
 
 echo "Removing hooks from ~/.claude/settings.json…"
 if [ -x "$BIN" ]; then
   "$BIN" --uninstall-hooks
-elif [ -x ".build/release/AgentNotch" ]; then
-  .build/release/AgentNotch --uninstall-hooks
+elif [ -x ".build/release/OpenNotch" ]; then
+  .build/release/OpenNotch --uninstall-hooks
 else
   echo "App binary not found; building it just to remove the hooks…"
-  swift build -c release >/dev/null && .build/release/AgentNotch --uninstall-hooks
+  swift build -c release >/dev/null && .build/release/OpenNotch --uninstall-hooks
 fi
 
 [ -x "$BIN" ] && "$BIN" --unregister-login >/dev/null 2>&1 || true
 rm -rf "$APP"
 
 if [ "$1" = "--purge" ]; then
-  rm -rf "$HOME/.agent-notch"
-  echo "Removed ~/.agent-notch, including settings backups."
+  rm -rf "$HOME/.opennotch"
+  echo "Removed ~/.opennotch, including settings backups."
 else
-  find "$HOME/.agent-notch" -mindepth 1 -maxdepth 1 ! -name backups -exec rm -rf {} + 2>/dev/null || true
-  echo "Kept your settings.json backups in ~/.agent-notch/backups (run ./uninstall.sh --purge to delete them too)."
+  find "$HOME/.opennotch" -mindepth 1 -maxdepth 1 ! -name backups -exec rm -rf {} + 2>/dev/null || true
+  echo "Kept your settings.json backups in ~/.opennotch/backups (run ./uninstall.sh --purge to delete them too)."
 fi
-echo "Agent Notch is uninstalled."
+echo "OpenNotch is uninstalled."

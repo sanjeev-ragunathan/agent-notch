@@ -22,15 +22,15 @@ jobs:
 
       - name: Hook installer round trip on a test settings file
         run: |
-          B=".build/debug/AgentNotch"
+          B=".build/debug/OpenNotch"
           T="$RUNNER_TEMP/settings.json"
           echo '{"theme":"dark","hooks":{"Stop":[{"hooks":[{"type":"command","command":"say done"}]}]},"statusLine":{"type":"command","command":"my-status"}}' > "$T"
           cp "$T" "$RUNNER_TEMP/original.json"
-          AGENT_NOTCH_CLAUDE_SETTINGS="$T" "$B" --install-hooks
-          test "$(AGENT_NOTCH_CLAUDE_SETTINGS="$T" "$B" --hooks-status)" = "installed"
-          AGENT_NOTCH_CLAUDE_SETTINGS="$T" "$B" --uninstall-hooks
+          OPENNOTCH_CLAUDE_SETTINGS="$T" "$B" --install-hooks
+          test "$(OPENNOTCH_CLAUDE_SETTINGS="$T" "$B" --hooks-status)" = "installed"
+          OPENNOTCH_CLAUDE_SETTINGS="$T" "$B" --uninstall-hooks
           python3 -c "import json,sys; a=json.load(open('$T')); b=json.load(open('$RUNNER_TEMP/original.json')); sys.exit(0 if a==b else 'settings not restored')"
           echo "Install → uninstall restores the original settings."
 
       - name: Shell scripts parse
-        run: for f in setup.sh uninstall.sh scripts/*.sh scripts/agent-notch-hook scripts/agent-notch-statusline; do sh -n "$f"; done
+        run: for f in setup.sh uninstall.sh scripts/*.sh scripts/opennotch-hook scripts/opennotch-statusline; do sh -n "$f"; done

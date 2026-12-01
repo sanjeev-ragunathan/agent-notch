@@ -38,7 +38,7 @@ final class TranscriptScanner {
 
     private var files: [String: FileState] = [:]
     private var recent: [String: [String: TokenCount]] = [:]
-    private let queue = DispatchQueue(label: "agentnotch.transcripts", qos: .utility)
+    private let queue = DispatchQueue(label: "opennotch.transcripts", qos: .utility)
     private var watcher: FSWatcher?
     private var dirty = false
     private var scanning = true

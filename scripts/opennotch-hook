@@ -1,8 +1,8 @@
 #!/bin/sh
-# Agent Notch hook: hands one Claude Code hook event to the app.
+# OpenNotch hook: hands one Claude Code hook event to the app.
 # Installed as an async hook, so it never slows Claude Code down. It never fails:
 # if the app isn't running it reads its input and exits.
-D="$HOME/.agent-notch"
+D="$HOME/.opennotch"
 pid=$(cat "$D/app.pid" 2>/dev/null)
 if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
   cat >/dev/null

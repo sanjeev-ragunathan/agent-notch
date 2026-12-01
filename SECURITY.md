@@ -1,8 +1,8 @@
 # Security
 
-Agent Notch edits `~/.claude/settings.json` and runs small hook scripts, so we take security seriously.
+OpenNotch edits `~/.claude/settings.json` and runs small hook scripts, so we take security seriously.
 
-**Please don't open a public issue for a vulnerability.** Report it privately using GitHub's **[Report a vulnerability](https://github.com/sanjeev-ragunathan/agent-notch/security/advisories/new)** form. You'll get a reply within a few days.
+**Please don't open a public issue for a vulnerability.** Report it privately using GitHub's **[Report a vulnerability](https://github.com/sanjeev-ragunathan/opennotch/security/advisories/new)** form. You'll get a reply within a few days.
 
 Things in scope include anything that could:
 

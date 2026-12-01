@@ -93,7 +93,7 @@ final class AppSettings: ObservableObject {
             do {
                 if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             } catch {
-                NSLog("Agent Notch: launch at login change failed: \(error.localizedDescription)")
+                NSLog("OpenNotch: launch at login change failed: \(error.localizedDescription)")
             }
         }
     }
