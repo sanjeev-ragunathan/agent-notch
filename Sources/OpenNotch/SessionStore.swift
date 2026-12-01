@@ -13,6 +13,8 @@ final class SessionStore: ObservableObject {
     @Published private(set) var limits = Limits()
     @Published private(set) var cpu: Double?
     @Published private(set) var gpu: Double?
+    @Published private(set) var ram: Double?
+    @Published private(set) var ramPressure: MemoryPressure?
     @Published private(set) var now = Date()
     @Published private(set) var hooksSeen = false
 
@@ -60,10 +62,12 @@ final class SessionStore: ObservableObject {
         if isOpen || tickCount % 30 == 0 { now = date }
         if tickCount % 2 == 0 {
             refreshRegistry()
-            let showsLoad = isOpen || [settings.left, settings.right].joined().contains { $0 == .cpu || $0 == .gpu }
+            let showsLoad = isOpen || [settings.left, settings.right].joined().contains { $0 == .cpu || $0 == .gpu || $0 == .ram }
             if showsLoad {
                 if let c = stats.cpuPercent(), Int(c) != cpu.map(Int.init) { cpu = c }
                 if let g = stats.gpuPercent(), Int(g) != gpu.map(Int.init) { gpu = g }
+                if let r = stats.ramPercent(), Int(r) != ram.map(Int.init) { ram = r }
+                if let p = stats.ramPressure(), p != ramPressure { ramPressure = p }
             }
         }
         if tickCount % 5 == 0 { let l = Limits.read(); if l != limits { limits = l } } // cheap; keeps up with Claude Code refreshing its cache
@@ -317,7 +321,7 @@ final class SessionStore: ObservableObject {
         limits = Limits(fiveHour: LimitWindow(usedPercent: 38, resetsAt: Date().addingTimeInterval(7200)),
                         weekly: LimitWindow(usedPercent: 29, resetsAt: Date().addingTimeInterval(86400 * 3)),
                         source: "status line", asOf: Date().addingTimeInterval(-120))
-        cpu = 26; gpu = 9
+        cpu = 26; gpu = 9; ram = 62; ramPressure = .ok
         scanning = false
     }
 }

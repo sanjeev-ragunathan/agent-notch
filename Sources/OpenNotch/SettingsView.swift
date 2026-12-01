@@ -237,7 +237,14 @@ private struct PanelPane: View {
                     Text("Summary at the top")
                     Text("Mascot and \"10 sessions working\". The bar already says this.")
                 }
-                Toggle("Limits and CPU / GPU at the bottom", isOn: $settings.showUsage)
+                Toggle("Limits and CPU / GPU / RAM at the bottom", isOn: $settings.showUsage)
+                Picker(selection: $settings.ramMode) {
+                    Text("Percent used").tag(RamMode.percent)
+                    Text("Memory pressure").tag(RamMode.pressure)
+                } label: {
+                    Text("RAM shows")
+                    Text("Memory pressure says OK, High or Critical, the way macOS judges it. On Macs with little RAM the percentage often looks high while everything is fine.")
+                }
                 Picker("Hide sessions idle for over", selection: $settings.hideIdleAfter) {
                     Text("30 min").tag(30)
                     Text("2 h").tag(120)

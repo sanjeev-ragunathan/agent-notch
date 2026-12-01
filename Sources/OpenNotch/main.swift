@@ -59,6 +59,14 @@ if args.contains("--geometry") {
         }.joined(separator: "\n") + "\nstay-on-Spaces available: \(MainActor.assumeIsolated { NotchSpace.shared.available })"
     }
 }
+if args.contains("--stats") {
+    // CPU, GPU and RAM as the panel shows them (compare with Activity Monitor).
+    runCLI {
+        let st = SystemStats(); _ = st.cpuPercent(); Thread.sleep(forTimeInterval: 1)
+        func p(_ v: Double?) -> String { v.map { "\(Int($0.rounded()))%" } ?? "–" }
+        return "cpu \(p(st.cpuPercent()))  gpu \(p(st.gpuPercent()))  ram \(p(st.ramPercent())) of \(Fmt.memory(ProcessInfo.processInfo.physicalMemory))  pressure \(st.ramPressure()?.word ?? "–")"
+    }
+}
 if args.contains("--unregister-login") { runCLI { try SMAppService.mainApp.unregister(); return "Login item removed." } }
 
 if let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count {
