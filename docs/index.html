@@ -86,7 +86,7 @@ section h2{font-size:32px}
 .island::before{left:-11px;background:radial-gradient(circle at 0 100%, transparent 10.5px, #000 11px)}
 .island::after{right:-11px;background:radial-gradient(circle at 100% 100%, transparent 10.5px, #000 11px)}
 .island .topcap{position:absolute;inset:0 0 auto;height:56px;background:linear-gradient(#000 0, #000 34px, rgba(0,0,0,0) 100%);pointer-events:none;opacity:0;transition:opacity .25s}
-.island.open{--openW:max(var(--pw,520px), calc(186px + 2 * max(var(--lw,40px), var(--rw,40px))));left:calc(50% - var(--openW) / 2);width:var(--openW);border-radius:0 0 28px 28px;
+.island.open{--openW:max(var(--pw,520px), var(--symW,412px));left:calc(50% - var(--openW) / 2);width:var(--openW);border-radius:0 0 28px 28px;
   /* opening: a lively, slightly springy grow (same as the app) */
   transition:left .46s var(--ease-open), width .46s var(--ease-open), border-radius .46s var(--ease-open), box-shadow .4s;
   box-shadow:0 30px 70px -18px rgb(0 0 0 / .55), inset 0 -1px 0 var(--g-edge), inset 1px 0 0 var(--g-edge), inset -1px 0 0 var(--g-edge)}
@@ -216,7 +216,7 @@ body[data-glass="clear"] .fcard{background:color-mix(in srgb,var(--wait) 14%,rgb
 
 /* drop-down note under the closed bar */
 /* the bar itself grows down (and wider if needed) to hold the note */
-.island.noting{--nW:max(calc(186px + 2 * max(var(--lw,40px), var(--rw,40px))), var(--notew,0px));left:calc(50% - var(--nW) / 2);width:var(--nW);border-radius:0 0 20px 20px;transition:left .46s var(--ease-open), width .46s var(--ease-open), border-radius .46s var(--ease-open)}
+.island.noting{--nW:max(var(--symW,412px), var(--notew,0px));left:calc(50% - var(--nW) / 2);width:var(--nW);border-radius:0 0 20px 20px;transition:left .46s var(--ease-open), width .46s var(--ease-open), border-radius .46s var(--ease-open)}
 .nbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease-close)}
 .island.noting .nbody{grid-template-rows:1fr;transition:grid-template-rows .46s var(--ease-open)}
 .nbody > div{overflow:hidden;min-height:0}
@@ -719,7 +719,7 @@ function renderBars(){
 function measure(){
   document.querySelectorAll("[data-island]").forEach(isl=>{
     const l=isl.querySelector(".wl .wi").offsetWidth,r=isl.querySelector(".wr .wi").offsetWidth;
-    isl.style.setProperty("--lw",(l?l+9+12:14)+"px");isl.style.setProperty("--rw",(r?r+9+12:14)+"px");
+    const lw=l?l+9+12:14,rw=r?r+9+12:14;isl.style.setProperty("--lw",lw+"px");isl.style.setProperty("--rw",rw+"px");isl.style.setProperty("--symW",(186+2*Math.max(lw,rw))+"px"); /* widened shape: equal sides, wide enough for the wider one */
   });
 }
 function renderPanels(){
