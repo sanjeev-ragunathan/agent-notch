@@ -28,6 +28,8 @@ enum AttnMode: String, CaseIterable, Identifiable { case note, bar, off; var id:
 enum PanelLayout: String, CaseIterable, Identifiable { case stack, compact; var id: String { rawValue } }
 enum Glass: String, CaseIterable, Identifiable { case smoke, clear; var id: String { rawValue } }
 enum OpenOn: String, CaseIterable, Identifiable { case click, hover; var id: String { rawValue } }
+/// How it looks on a display without a notch.
+enum NoNotchStyle: String, CaseIterable, Identifiable { case notch, pill; var id: String { rawValue } }
 
 @MainActor
 final class AppSettings: ObservableObject {
@@ -47,6 +49,7 @@ final class AppSettings: ObservableObject {
     @Published var newTokensOnly: Bool { didSet { save("newTokensOnly", newTokensOnly) } }
     @Published var sound: Bool { didSet { save("sound", sound) } }
     @Published var externalDisplays: Bool { didSet { save("externalDisplays", externalDisplays) } }
+    @Published var noNotchStyle: NoNotchStyle { didSet { save("noNotchStyle", noNotchStyle.rawValue) } }
     /// Keep the notch visible while swiping between Spaces / full-screen apps.
     @Published var stayOnSpaces: Bool { didSet { save("stayOnSpaces", stayOnSpaces) } }
     /// Minutes a finished session stays in "Needs you"; 0 = until you open it or reply.
@@ -72,6 +75,7 @@ final class AppSettings: ObservableObject {
         newTokensOnly = d.object(forKey: "newTokensOnly") as? Bool ?? false
         sound = d.object(forKey: "sound") as? Bool ?? false
         externalDisplays = d.object(forKey: "externalDisplays") as? Bool ?? true
+        noNotchStyle = NoNotchStyle(rawValue: d.string(forKey: "noNotchStyle") ?? "") ?? .notch
         stayOnSpaces = d.object(forKey: "stayOnSpaces") as? Bool ?? true
         doneClearsAfter = d.object(forKey: "doneClearsAfter") as? Int ?? 0
         checkUpdates = d.object(forKey: "checkUpdates") as? Bool ?? false

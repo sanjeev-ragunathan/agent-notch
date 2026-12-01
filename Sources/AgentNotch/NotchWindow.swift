@@ -37,7 +37,7 @@ final class NotchWindowController {
         panel?.orderOut(nil)
         panel = nil
         guard let screen = targetScreen() else { return }
-        let geo = NotchGeometry.of(screen)
+        let geo = NotchGeometry.of(screen, noNotch: settings.noNotchStyle)
         let centerX: CGFloat = {
             if geo.hasNotch, let l = screen.auxiliaryTopLeftArea {
                 // auxiliary areas are relative to the screen; the panel frame is global

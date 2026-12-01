@@ -28,11 +28,11 @@ enum Snapshot {
             }
         }
 
-        func shot(_ name: String, width: CGFloat = 760, height: CGFloat, geo: NotchGeometry = geo, setup: () -> Void) {
+        func shot(_ name: String, width: CGFloat = 760, height: CGFloat, geo: NotchGeometry = geo, menuBar: Bool = false, setup: () -> Void) {
             setup()
             let view = ZStack(alignment: .top) {
                 wallpaper()
-                if !geo.hasNotch { // the menu bar of a Mac without a notch
+                if !geo.hasNotch || menuBar { // the menu bar of a Mac without a notch
                     Color.black.opacity(0.35).frame(height: 24).frame(maxHeight: .infinity, alignment: .top)
                 }
                 IslandView(store: store, settings: settings, geo: geo, snapshot: true)
@@ -52,7 +52,10 @@ enum Snapshot {
         shot("panel-stack", height: 520) { settings.layout = .stack; store.focusId = nil; store.setOpen(true) }
         shot("panel-focus", height: 560) { settings.layout = .stack; store.focusId = "demo-3"; store.setOpen(true) }
         shot("panel-compact", height: 420) { settings.layout = .compact; store.setOpen(true) }
-        // Macs without a notch (e.g. MacBook Air M1): a pill just below the menu bar.
+        // Macs without a notch (e.g. MacBook Air M1): a drawn notch (default) or a pill below the menu bar.
+        let drawn = NotchGeometry(hasNotch: true, notchWidth: NotchGeometry.drawnNotchWidth, barHeight: 24, topOffset: 0)
+        shot("bar-nonotch", height: 80, geo: drawn, menuBar: true) { store.setOpen(false); store.noteSessionId = nil }
+        shot("note-nonotch", height: 90, geo: drawn, menuBar: true) { store.setOpen(false); store.noteSessionId = "demo-3" }
         let pill = NotchGeometry(hasNotch: false, notchWidth: 6, barHeight: 30, topOffset: 30)
         shot("bar-pill", height: 90, geo: pill) { store.setOpen(false); store.noteSessionId = nil }
         shot("panel-pill", height: 560, geo: pill) { settings.layout = .stack; store.focusId = nil; store.setOpen(true) }

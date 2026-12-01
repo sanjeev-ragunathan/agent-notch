@@ -263,7 +263,13 @@ private struct GeneralPane: View {
                 Toggle("Soft sound when a session needs you", isOn: $settings.sound)
                 Toggle(isOn: $settings.externalDisplays) {
                     Text("Use on Macs without a notch")
-                    Text("Shows a small pill at the top centre of the main display.")
+                    Text("Shows Agent Notch at the top centre of the main display.")
+                }
+                if settings.externalDisplays {
+                    Picker("Without a notch, look like", selection: $settings.noNotchStyle) {
+                        Text("A notch").tag(NoNotchStyle.notch)
+                        Text("A floating pill").tag(NoNotchStyle.pill)
+                    }
                 }
                 Toggle(isOn: $settings.stayOnSpaces) {
                     Text("Stay visible while switching Spaces")

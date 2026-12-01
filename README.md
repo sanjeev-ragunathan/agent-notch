@@ -37,9 +37,9 @@ You choose what sits left and right of the camera.
 
 ### No notch? No problem
 
-<img src="docs/snapshots/bar-pill.png" width="640" alt="On Macs without a notch, a pill under the menu bar">
+<img src="docs/snapshots/note-nonotch.png" width="640" alt="On Macs without a notch, Agent Notch draws its own notch at the top of the screen">
 
-On a Mac without a notch (MacBook Air M1, iMac, an external display), Agent Notch floats as a small pill just under the menu bar, top centre, with the same bar, note and panel.
+On a Mac without a notch (MacBook Air M1, iMac, an external display), Agent Notch draws its own: solid black, attached to the top edge, with a small gap where a camera would be. It has the same bar, note and panel. Prefer it floating? Choose **A floating pill** in Settings → General.
 
 ### A tap on the shoulder
 

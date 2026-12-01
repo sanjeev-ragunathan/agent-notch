@@ -1,13 +1,17 @@
 import SwiftUI
 
-/// Size of the physical notch on the screen we draw on (or a pill when there is none).
+/// Size of the physical notch on the screen we draw on. Without one, either a drawn notch
+/// (solid black, flush with the top edge, a small gap where a camera would be) or a floating pill.
 struct NotchGeometry: Equatable {
     var hasNotch: Bool
     var notchWidth: CGFloat
     var barHeight: CGFloat
     var topOffset: CGFloat
 
-    static func of(_ screen: NSScreen) -> NotchGeometry {
+    /// Width of the pretend camera gap on displays without a notch.
+    static let drawnNotchWidth: CGFloat = 72
+
+    static func of(_ screen: NSScreen, noNotch: NoNotchStyle = .notch) -> NotchGeometry {
         let top = screen.safeAreaInsets.top
         if top > 0 {
             let l = screen.auxiliaryTopLeftArea?.width ?? 0
@@ -16,6 +20,10 @@ struct NotchGeometry: Equatable {
             return NotchGeometry(hasNotch: true, notchWidth: w > 50 ? w : 186, barHeight: top, topOffset: 0)
         }
         let menuBar = screen.frame.maxY - screen.visibleFrame.maxY
+        if noNotch == .notch {
+            // Drawn like a real notch: attached to the top edge, as tall as the menu bar.
+            return NotchGeometry(hasNotch: true, notchWidth: drawnNotchWidth, barHeight: max(menuBar, 24), topOffset: 0)
+        }
         return NotchGeometry(hasNotch: false, notchWidth: 6, barHeight: 30, topOffset: max(menuBar, 24) + 6)
     }
 }
