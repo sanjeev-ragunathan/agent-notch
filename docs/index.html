@@ -66,7 +66,7 @@ section h2{font-size:32px}
 /* ---------- desk ---------- */
 .stage{position:relative;width:100%;aspect-ratio:1512/982;border-radius:22px;overflow:hidden;background:#0c0c0d;border:9px solid #161617;box-shadow:0 30px 60px -30px rgb(0 0 0 / .45)}
 .stage.zoom{aspect-ratio:auto;height:560px;border-radius:18px 18px 0 0;border-bottom:0}
-.desk{position:absolute;top:0;left:0;width:1512px;height:982px;transform-origin:0 0;background:radial-gradient(60% 50% at 20% 25%,#5b8a22 0,transparent 70%),radial-gradient(50% 60% at 80% 30%,#2f6a3a 0,transparent 70%),radial-gradient(70% 60% at 50% 100%,#1f4a12 0,transparent 70%),repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 6px,transparent 6px 18px),linear-gradient(160deg,#3d6a18,#1b3a0c);font-family:var(--f-ui);overflow:hidden}
+.desk{position:absolute;top:0;left:0;width:1512px;height:982px;transform-origin:0 0;background:#8fb0cf url("goldengate.jpg") center 22%/cover no-repeat;font-family:var(--f-ui);overflow:hidden}
 .hint{position:absolute;z-index:4;bottom:14px;right:16px;font:500 12px var(--f-body);color:#fff;background:rgb(0 0 0 / .45);backdrop-filter:blur(8px);padding:5px 10px;border-radius:99px;pointer-events:none}
 .caption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:10px}
 
@@ -86,7 +86,7 @@ section h2{font-size:32px}
 .island::before{left:-11px;background:radial-gradient(circle at 0 100%, transparent 10.5px, #000 11px)}
 .island::after{right:-11px;background:radial-gradient(circle at 100% 100%, transparent 10.5px, #000 11px)}
 .island .topcap{position:absolute;inset:0 0 auto;height:56px;background:linear-gradient(#000 0, #000 34px, rgba(0,0,0,0) 100%);pointer-events:none;opacity:0;transition:opacity .25s}
-.island.open{--openW:max(var(--pw,520px), var(--symW,412px));left:calc(50% - var(--openW) / 2);width:var(--openW);border-radius:0 0 28px 28px;
+.island.open{left:calc(50% - var(--openW) / 2);width:var(--openW);border-radius:0 0 28px 28px;
   /* opening: a lively, slightly springy grow (same as the app) */
   transition:left .46s var(--ease-open), width .46s var(--ease-open), border-radius .46s var(--ease-open), box-shadow .4s;
   box-shadow:0 30px 70px -18px rgb(0 0 0 / .55), inset 0 -1px 0 var(--g-edge), inset 1px 0 0 var(--g-edge), inset -1px 0 0 var(--g-edge)}
@@ -197,9 +197,9 @@ body[data-glass="clear"] .fcard{background:color-mix(in srgb,var(--wait) 14%,rgb
 .runchips .vb{color:var(--g-sub);font-size:11px}
 /* Compact */
 .clist{display:grid}
-.chead{display:grid;grid-template-columns:8px minmax(0,1fr) 118px 50px 58px 0;white-space:nowrap;gap:9px;padding:0 6px 4px;font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--g-sub)}
+.chead{display:grid;grid-template-columns:8px minmax(0,1fr) 118px 52px 64px 0;white-space:nowrap;gap:9px;padding:0 6px 4px;font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--g-sub)}
 .chead span:nth-child(n+4){text-align:right}
-.crow{display:grid;grid-template-columns:8px minmax(0,1fr) 118px 50px 58px 0;gap:9px;align-items:center;height:27px;padding:0 6px;border-radius:8px;font-size:12.5px}
+.crow{display:grid;grid-template-columns:8px minmax(0,1fr) 118px 52px 64px 0;gap:9px;align-items:center;height:27px;padding:0 6px;border-radius:8px;font-size:12.5px}
 .crow:hover{background:var(--g-hover)}
 .crow b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crow .tg2{font-size:11px;color:var(--g-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -216,7 +216,7 @@ body[data-glass="clear"] .fcard{background:color-mix(in srgb,var(--wait) 14%,rgb
 
 /* drop-down note under the closed bar */
 /* the bar itself grows down (and wider if needed) to hold the note */
-.island.noting{--nW:max(var(--symW,412px), var(--notew,0px));left:calc(50% - var(--nW) / 2);width:var(--nW);border-radius:0 0 20px 20px;transition:left .46s var(--ease-open), width .46s var(--ease-open), border-radius .46s var(--ease-open)}
+.island.noting{left:calc(50% - var(--nW) / 2);width:var(--nW);border-radius:0 0 20px 20px;transition:left .46s var(--ease-open), width .46s var(--ease-open), border-radius .46s var(--ease-open)}
 .nbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease-close)}
 .island.noting .nbody{grid-template-rows:1fr;transition:grid-template-rows .46s var(--ease-open)}
 .nbody > div{overflow:hidden;min-height:0}
@@ -231,11 +231,13 @@ body[data-glass="clear"] .fcard{background:color-mix(in srgb,var(--wait) 14%,rgb
 .px svg{width:100%;height:100%;display:block;overflow:visible}
 
 /* ---------- inbox options ---------- */
-.vgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
 @media (max-width:1000px){.vgrid{grid-template-columns:minmax(0,1fr)}}
 .vcard{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
 .vcard[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
-.pv{position:relative;padding:0 14px 26px;background:radial-gradient(60% 50% at 20% 25%,#5b8a22 0,transparent 70%),radial-gradient(50% 60% at 80% 30%,#2f6a3a 0,transparent 70%),radial-gradient(70% 60% at 50% 100%,#1f4a12 0,transparent 70%),repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 6px,transparent 6px 18px),linear-gradient(160deg,#3d6a18,#1b3a0c);overflow-x:auto;min-height:200px}
+.pv{position:relative;padding:0 14px 26px;background:#8fb0cf url("goldengate.jpg") center 10%/1512px auto;overflow:hidden;min-height:200px}
+.pv > .island.static{transform-origin:top center;max-width:none;left:50%;margin:0 0 0 calc(var(--openW) / -2)}
+.vtx{flex:1}
 .vtx{padding:14px 18px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:start}
 .vtx h3{font-size:22px}
 .vtx p{margin:0;color:var(--muted);font-size:14px;grid-column:1}
@@ -260,7 +262,7 @@ body[data-glass="clear"] .fcard{background:color-mix(in srgb,var(--wait) 14%,rgb
 @media (max-width:860px){.ideas{grid-template-columns:minmax(0,1fr)}}
 .idea{all:unset;cursor:pointer;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0}
 .idea[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
-.strip{position:relative;height:80px;background:radial-gradient(60% 50% at 20% 25%,#5b8a22 0,transparent 70%),radial-gradient(50% 60% at 80% 30%,#2f6a3a 0,transparent 70%),radial-gradient(70% 60% at 50% 100%,#1f4a12 0,transparent 70%),repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 6px,transparent 6px 18px),linear-gradient(160deg,#3d6a18,#1b3a0c);overflow:hidden}
+.strip{position:relative;height:80px;background:#8fb0cf url("goldengate.jpg") center 10%/1512px auto no-repeat;overflow:hidden}
 .idea .tx{padding:12px 16px 16px}
 .idea h3{font-size:21px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .idea h3 small{font:600 11px var(--f-body);color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
@@ -343,6 +345,21 @@ code{font-size:.88em;background:var(--chip);padding:1px 6px;border-radius:5px;ov
 footer a{color:inherit}
 footer{padding-block:36px 56px;color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion: reduce){ .island,.pbody,.panel,.beads i,.tin,.peek,.toast,.fcard{transition:none!important;animation:none!important} }
+
+/* download guide */
+.dlg{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:16px;background:rgb(0 0 0 / .45);backdrop-filter:blur(6px)}
+.dlg[open]{display:grid}
+.dlg-box{position:relative;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:22px;padding:24px 24px 20px;box-shadow:0 40px 90px -20px rgb(0 0 0 / .5)}
+.dlg-box h2{font-size:26px;margin:0 0 4px}
+.dlg-box .sub{color:var(--muted);margin:0 0 16px;font-size:14.5px}
+.dlg-box ol{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:s}
+.dlg-box li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:14.5px;color:var(--muted)}
+.dlg-box li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:99px;background:var(--chip);color:var(--fg);font:600 13px var(--f-ui-round)}
+.dlg-box li b{color:var(--fg)}
+.dlg-box .btn{margin-top:8px;padding:8px 14px;font-size:14px}
+.dlg-x{all:unset;cursor:pointer;position:absolute;top:14px;right:16px;font-size:20px;color:var(--muted);line-height:1}
+.dlg-alt{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+.dlg-alt pre,.cmd{margin:6px 0 0;padding:10px 12px;border-radius:10px;background:var(--chip);font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
 </style>
 </head>
 <body>
@@ -526,9 +543,10 @@ footer{padding-block:36px 56px;color:var(--muted);font-size:13px}
     <h2>Install in a minute</h2>
     <div class="steps">
       <div class="step"><span class="k">1</span><h3>Download</h3><p>Get <a href="https://github.com/sanjeev-ragunathan/agent-notch/releases/latest/download/AgentNotch.dmg">AgentNotch.dmg</a> and drag <b>Agent Notch</b> into Applications.</p></div>
-      <div class="step"><span class="k">2</span><h3>Open it</h3><p>The app isn't notarised by Apple yet, so the first time, open <b>System Settings → Privacy &amp; Security</b> and choose <b>Open Anyway</b>.</p></div>
+      <div class="step"><span class="k">2</span><h3>Open it</h3><p>The app isn't notarised by Apple yet. The first time, macOS says it was “Not Opened”: click Done, then in <b>System Settings → Privacy &amp; Security</b> click <b>Open Anyway</b>. <a href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension">Open it for me</a></p></div>
       <div class="step"><span class="k">3</span><h3>Connect</h3><p>Say yes when Agent Notch asks to connect to Claude Code. It backs up your settings first, and you can remove it anytime.</p></div>
     </div>
+    <p class="lede" style="margin-top:16px">Or install from Terminal in one line, with no security steps (<a href="https://github.com/sanjeev-ragunathan/agent-notch/blob/main/docs/install.sh">read the script</a>):</p><pre class="cmd">curl -fsSL https://sanjeevragunathan.com/agent-notch/install.sh | sh</pre>
     <p class="lede" style="margin-top:16px">Prefer building it yourself? <code>git clone https://github.com/sanjeev-ragunathan/agent-notch.git &amp;&amp; cd agent-notch &amp;&amp; ./setup.sh</code>. Only Apple's Command Line Tools are needed.</p>
   </div>
 </section>
@@ -558,7 +576,24 @@ footer{padding-block:36px 56px;color:var(--muted);font-size:13px}
   </div>
 </section>
 
-<footer><div class="wrap foot"><span>Agent Notch · MIT License · <a href="https://github.com/sanjeev-ragunathan/agent-notch">GitHub</a> · <a href="https://github.com/sanjeev-ragunathan/agent-notch/releases">Releases</a> · <a href="https://github.com/sanjeev-ragunathan/agent-notch/blob/main/CHANGELOG.md">Changelog</a></span><span>An independent project for Claude Code, not made by or affiliated with Anthropic. Demo data is made up.</span></div></footer>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+  <div class="dlg-box">
+    <button class="dlg-x" id="dlg-x" aria-label="Close">×</button>
+    <h2 id="dlg-t">Your download has started</h2>
+    <p class="sub">Agent Notch isn't notarised by Apple yet, so macOS asks you to allow it once. It takes about 20 seconds.</p>
+    <ol>
+      <li><span>Open <b>AgentNotch.dmg</b> and drag <b>Agent Notch</b> into <b>Applications</b>.</span></li>
+      <li><span>Open Agent Notch. When macOS says it was <b>“Not Opened”</b>, click <b>Done</b>.</span></li>
+      <li><span>In <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b> next to Agent Notch, then confirm with your password or Touch ID.<br><a class="btn" href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension">Open Privacy &amp; Security</a></span></li>
+      <li><span>Say yes when Agent Notch asks to connect to Claude Code. That's it: look at your notch.</span></li>
+    </ol>
+    <div class="dlg-alt">Rather skip the security steps? Paste this into Terminal instead. It installs the same app straight from GitHub (<a href="https://github.com/sanjeev-ragunathan/agent-notch/blob/main/docs/install.sh">read the script</a>):
+      <pre>curl -fsSL https://sanjeevragunathan.com/agent-notch/install.sh | sh</pre></div>
+  </div>
+</div>
+
+<footer><div class="wrap foot"><span>Agent Notch · MIT License · <a href="https://github.com/sanjeev-ragunathan/agent-notch">GitHub</a> · <a href="https://github.com/sanjeev-ragunathan/agent-notch/releases">Releases</a> · <a href="https://github.com/sanjeev-ragunathan/agent-notch/blob/main/CHANGELOG.md">Changelog</a></span><span>An independent project for Claude Code, not made by or affiliated with Anthropic. Demo data is made up. Photo: <a href="https://commons.wikimedia.org/wiki/File:GoldenGateBridge-001.jpg">“Golden Gate Bridge”</a> by Rich Niewiroski Jr., <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>, resized and cropped.</span></div></footer>
 
 <script>
 (function(){
@@ -719,7 +754,11 @@ function renderBars(){
 function measure(){
   document.querySelectorAll("[data-island]").forEach(isl=>{
     const l=isl.querySelector(".wl .wi").offsetWidth,r=isl.querySelector(".wr .wi").offsetWidth;
-    const lw=l?l+9+12:14,rw=r?r+9+12:14;isl.style.setProperty("--lw",lw+"px");isl.style.setProperty("--rw",rw+"px");isl.style.setProperty("--symW",(186+2*Math.max(lw,rw))+"px"); /* widened shape: equal sides, wide enough for the wider one */
+    const lw=l?l+9+12:14,rw=r?r+9+12:14,symW=186+2*Math.max(lw,rw); /* widened shape: equal sides, wide enough for the wider one */
+    const notew=parseFloat(isl.style.getPropertyValue("--notew"))||0,pw=parseFloat(isl.style.getPropertyValue("--pw"))||520;
+    /* plain px values (no nested max() in custom properties) so every browser, Safari included, widens the shape evenly */
+    isl.style.setProperty("--lw",lw+"px");isl.style.setProperty("--rw",rw+"px");isl.style.setProperty("--symW",symW+"px");
+    isl.style.setProperty("--nW",Math.max(symW,notew)+"px");isl.style.setProperty("--openW",Math.max(pw,symW)+"px");
   });
 }
 function renderPanels(){
@@ -727,8 +766,15 @@ function renderPanels(){
   document.querySelectorAll("[data-live-panel]").forEach(d=>{d.style.setProperty("--pw",PW[C.inbox]+"px");d.querySelector("[data-panel]").innerHTML=VARIANT[C.inbox]()+foot(C.inbox)});
   document.querySelectorAll("[data-static]").forEach(d=>{const v=d.dataset.static;d.style.setProperty("--pw",PW[v]+"px");d.querySelector("[data-panel]").innerHTML=VARIANT[v]()+foot(v)});
   document.querySelectorAll("[data-vcard]").forEach(c=>c.setAttribute("aria-current",String(c.dataset.vcard===C.inbox)));
-  renderMeaning();paint();
+  renderMeaning();paint();measure();fitPreviews();
 }
+/* both option tiles: same size; a panel wider than its tile is scaled down to fit, never cut off */
+function fitPreviews(){
+  const pvs=[...document.querySelectorAll(".pv")];if(!pvs.length)return;
+  let h=0;pvs.forEach(pv=>{const isl=pv.querySelector(".island");if(!isl)return;isl.style.transform="";const k=Math.min(1,(pv.clientWidth-28)/isl.offsetWidth);isl.style.transform=k<1?`scale(${k})`:"";h=Math.max(h,isl.offsetHeight*k+26)});
+  pvs.forEach(pv=>pv.style.height=Math.ceil(h)+"px");
+}
+addEventListener("resize",()=>{measure();fitPreviews()});
 function renderMeaning(){
   const pick=[S[0],S[11],S[1],S[12]].filter(Boolean);
   document.getElementById("mean-demo").innerHTML=`<div class="chead"><span></span><span>Session</span><span>Now</span><span>Tokens</span><span>Since you</span><span></span></div>`+pick.map(s=>`<div class="crow st-${s.state}" data-i="${s.i}"><i class="dot ${dc(s.state)}"></i><b>${nm(s)}${s.state==="working"&&s.sub?` <span style="color:var(--sub);font-family:var(--f-ui-round);font-size:10.5px">+${s.sub}</span>`:""}</b><span class="tg2" data-act="${s.i}">${SHORT(s)}</span><span class="num" data-f="tok"></span><span class="num du" data-f="dur"></span><span></span></div>`).join("");
@@ -761,6 +807,7 @@ function showNote(s){
     const inner=n.querySelector(".dn-in");
     inner.innerHTML=`<span class="px" data-st="waiting" style="width:20px;height:18px"></span>${nm(s)}<span class="exl">${waitWord(s)}</span><span class="hintn">Click to see</span>`;
     isl.style.setProperty("--notew",(inner.offsetWidth+44)+"px");
+    measure();
     isl.classList.add("noting");
   });
 }
@@ -868,6 +915,11 @@ setDeskOpen(document.querySelector("#stage-zoom .desk"),false);
 document.fonts&&document.fonts.ready.then(measure);
 setInterval(frame,125);
 })();
+
+/* download guide: let the download start, then show the steps */
+(function(){const dlg=document.getElementById("dlg");if(!dlg)return;const close=()=>dlg.removeAttribute("open");
+  document.querySelectorAll('a[href$="AgentNotch.dmg"]').forEach(a=>a.addEventListener("click",()=>setTimeout(()=>dlg.setAttribute("open",""),300)));
+  document.getElementById("dlg-x").onclick=close;dlg.addEventListener("click",e=>{if(e.target===dlg)close()});addEventListener("keydown",e=>{if(e.key==="Escape")close()});})();
 </script>
 </body>
 </html>

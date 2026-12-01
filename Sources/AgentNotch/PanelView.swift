@@ -276,8 +276,8 @@ struct CompactView: View {
                 Color.clear.frame(width: 8)
                 Text("SESSION").frame(maxWidth: .infinity, alignment: .leading)
                 Text("NOW").frame(width: 118, alignment: .leading)
-                Text("TOKENS").frame(width: 50, alignment: .trailing)
-                Text("SINCE YOU").frame(width: 58, alignment: .trailing)
+                Text("TOKENS").frame(width: 52, alignment: .trailing)
+                Text("SINCE YOU").lineLimit(1).fixedSize().frame(width: 64, alignment: .trailing)
             }
             .font(.system(size: 9.5, weight: .semibold)).foregroundStyle(g.sub)
             .padding(.horizontal, 6).padding(.top, 6).padding(.bottom, 4)
@@ -318,9 +318,9 @@ struct CompactView: View {
                         .lineLimit(1).truncationMode(.tail)
                         .frame(width: 118, alignment: .leading)
                     Text(Fmt.tokens(store.tokens(for: s))).font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
-                        .frame(width: 50, alignment: .trailing)
+                        .frame(width: 52, alignment: .trailing)
                     Text(Fmt.since(s.sinceYou, now: store.now)).font(.system(size: 11, design: .rounded).monospacedDigit()).foregroundStyle(g.sub)
-                        .frame(width: 58, alignment: .trailing)
+                        .frame(width: 64, alignment: .trailing)
                 }
                 .padding(.horizontal, 6).frame(height: 27)
                 .background(RoundedRectangle(cornerRadius: 8).fill(hover ? g.cell : .clear))

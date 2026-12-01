@@ -62,7 +62,15 @@ At the bottom of the panel are **5-hour and weekly usage**, **CPU** and **GPU**,
 
 ## Install
 
-### Download (easiest)
+### One line in Terminal (easiest)
+
+```bash
+curl -fsSL https://sanjeevragunathan.com/agent-notch/install.sh | sh
+```
+
+It downloads the latest release from this repo, checks it's really Agent Notch, puts it in Applications and opens it. There's no "Open Anyway" step this way. [Read the script](docs/install.sh) first if you like.
+
+### Download
 
 1. Download **[AgentNotch.dmg](https://github.com/sanjeev-ragunathan/agent-notch/releases/latest/download/AgentNotch.dmg)** and drag **Agent Notch** to Applications.
 2. Open it. The app isn't notarised by Apple yet, so macOS asks the first time. Click **Done**, then open **System Settings → Privacy & Security** and choose **Open Anyway**.
@@ -136,3 +144,5 @@ Ideas we'd love help with:
 ## License
 
 [MIT](LICENSE). Agent Notch is an independent community project for Claude Code. It is not made by, endorsed by, or affiliated with Anthropic. "Claude" is a trademark of Anthropic. Bit is an original character.
+
+Background photo: ["Golden Gate Bridge"](https://commons.wikimedia.org/wiki/File:GoldenGateBridge-001.jpg) by Rich Niewiroski Jr., [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/), resized and cropped. See [docs/CREDITS.md](docs/CREDITS.md).
