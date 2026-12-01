@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/sanjeev-ragunathan/agent-notch/releases/latest/download/AgentNotch.dmg"><b>Download for macOS</b></a> ·
-  <a href="https://sanjeev-ragunathan.github.io/agent-notch/">Website &amp; live demo</a> ·
+  <a href="https://sanjeevragunathan.com/agent-notch/">Website &amp; live demo</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
