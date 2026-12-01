@@ -1,0 +1,87 @@
+import Foundation
+import SwiftUI
+import ServiceManagement
+
+/// Pieces that can sit left or right of the camera.
+enum BarItem: String, CaseIterable, Identifiable, Codable {
+    case mascot, run, wait, subs, attn, tokens, today, h5, wk, cpu, gpu, beads
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .mascot: return "Mascot"
+        case .run: return "Running"
+        case .wait: return "Waiting"
+        case .subs: return "Subagents"
+        case .attn: return "Who needs you"
+        case .tokens: return "Tokens all-time"
+        case .today: return "Tokens today"
+        case .h5: return "5-hour left"
+        case .wk: return "Weekly left"
+        case .cpu: return "CPU"
+        case .gpu: return "GPU"
+        case .beads: return "Beads (one per session)"
+        }
+    }
+}
+
+enum AttnMode: String, CaseIterable, Identifiable { case note, bar, off; var id: String { rawValue } }
+enum PanelLayout: String, CaseIterable, Identifiable { case stack, compact; var id: String { rawValue } }
+enum Glass: String, CaseIterable, Identifiable { case smoke, clear, frost; var id: String { rawValue } }
+enum OpenOn: String, CaseIterable, Identifiable { case click, hover; var id: String { rawValue } }
+
+@MainActor
+final class AppSettings: ObservableObject {
+    static let shared = AppSettings()
+    private let d = UserDefaults.standard
+
+    @Published var left: [BarItem] { didSet { save("left", left.map(\.rawValue).joined(separator: ",")) } }
+    @Published var right: [BarItem] { didSet { save("right", right.map(\.rawValue).joined(separator: ",")) } }
+    @Published var attnMode: AttnMode { didSet { save("attnMode", attnMode.rawValue) } }
+    @Published var layout: PanelLayout { didSet { save("layout", layout.rawValue) } }
+    @Published var glass: Glass { didSet { save("glass", glass.rawValue) } }
+    @Published var openOn: OpenOn { didSet { save("openOn", openOn.rawValue) } }
+    @Published var showHeader: Bool { didSet { save("showHeader", showHeader) } }
+    @Published var showUsage: Bool { didSet { save("showUsage", showUsage) } }
+    /// Minutes; 0 = never hide idle sessions.
+    @Published var hideIdleAfter: Int { didSet { save("hideIdleAfter", hideIdleAfter) } }
+    @Published var newTokensOnly: Bool { didSet { save("newTokensOnly", newTokensOnly) } }
+    @Published var sound: Bool { didSet { save("sound", sound) } }
+    @Published var externalDisplays: Bool { didSet { save("externalDisplays", externalDisplays) } }
+
+    private init() {
+        let d = UserDefaults.standard
+        func items(_ key: String, _ def: [BarItem]) -> [BarItem] {
+            guard let s = d.string(forKey: key) else { return def }
+            return s.split(separator: ",").compactMap { BarItem(rawValue: String($0)) }
+        }
+        left = items("left", [.run, .wait, .subs, .mascot])
+        right = items("right", [.attn, .tokens])
+        attnMode = AttnMode(rawValue: d.string(forKey: "attnMode") ?? "") ?? .note
+        layout = PanelLayout(rawValue: d.string(forKey: "layout") ?? "") ?? .stack
+        glass = Glass(rawValue: d.string(forKey: "glass") ?? "") ?? .smoke
+        openOn = OpenOn(rawValue: d.string(forKey: "openOn") ?? "") ?? .click
+        showHeader = d.object(forKey: "showHeader") as? Bool ?? false
+        showUsage = d.object(forKey: "showUsage") as? Bool ?? true
+        hideIdleAfter = d.object(forKey: "hideIdleAfter") as? Int ?? 0
+        newTokensOnly = d.object(forKey: "newTokensOnly") as? Bool ?? false
+        sound = d.object(forKey: "sound") as? Bool ?? false
+        externalDisplays = d.object(forKey: "externalDisplays") as? Bool ?? true
+    }
+
+    private func save(_ key: String, _ value: Any) { d.set(value, forKey: key) }
+
+    var unusedItems: [BarItem] { BarItem.allCases.filter { !left.contains($0) && !right.contains($0) } }
+
+    // MARK: Launch at login (works when running from the .app bundle)
+    var launchAtLogin: Bool {
+        get { SMAppService.mainApp.status == .enabled }
+        set {
+            objectWillChange.send()
+            do {
+                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            } catch {
+                NSLog("Agent Notch: launch at login change failed: \(error.localizedDescription)")
+            }
+        }
+    }
+}

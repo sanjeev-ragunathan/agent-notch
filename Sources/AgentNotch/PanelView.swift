@@ -1,0 +1,426 @@
+import SwiftUI
+
+/// What drops down when you click the bar: Stack + Focus, or Compact.
+struct PanelView: View {
+    @ObservedObject var store: SessionStore
+    @ObservedObject var settings: AppSettings
+
+    var body: some View {
+        let g = GlassStyle.of(settings.glass)
+        VStack(alignment: .leading, spacing: 0) {
+            if settings.showHeader { HeaderRow(store: store, g: g) }
+            switch settings.layout {
+            case .stack: StackFocusView(store: store, settings: settings, g: g)
+            case .compact: CompactView(store: store, settings: settings, g: g)
+            }
+            if settings.showUsage {
+                if settings.layout == .stack { UsageStrip(store: store, g: g) } else { UsageLine(store: store, g: g) }
+            }
+            HStack {
+                Text(store.scanning ? "Counting tokens…" : (settings.layout == .stack ? "Click a waiting card to focus it" : "Click a session to jump to it"))
+                Spacer()
+                Text("⌥⌘N")
+            }
+            .font(.system(size: 10.5)).foregroundStyle(g.sub)
+            .padding(.top, 10).padding(.horizontal, 4)
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 6)
+        .padding(.bottom, 12)
+        .foregroundStyle(g.fg)
+    }
+}
+
+// MARK: - Shared pieces
+
+struct SectionHeader: View {
+    var dot: AnyView
+    var title: String
+    var g: GlassStyle
+    var trailing: AnyView? = nil
+    var body: some View {
+        HStack(spacing: 6) {
+            dot
+            Text(title.uppercased()).font(.system(size: 10.5, weight: .semibold)).kerning(0.8)
+            Spacer()
+            if let trailing { trailing }
+        }
+        .foregroundStyle(g.sub)
+        .padding(.horizontal, 4).padding(.top, 12).padding(.bottom, 6)
+    }
+}
+
+struct HeaderRow: View {
+    @ObservedObject var store: SessionStore
+    var g: GlassStyle
+    var body: some View {
+        HStack(spacing: 12) {
+            MascotView(state: store.mood, size: 36, busy: store.working.count)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(headline).font(.system(size: 19, weight: .medium, design: .serif))
+                Text("\(Fmt.tokens(store.allTimeValue)) tokens all-time · \(store.subagentCount) subagents").font(.system(size: 12)).foregroundStyle(g.sub)
+            }
+        }
+        .padding(.horizontal, 4).padding(.vertical, 6)
+    }
+    var headline: String {
+        let w = store.working.count, a = store.waiting.count
+        if w > 0 { return "\(w) session\(w == 1 ? "" : "s") working" + (a > 0 ? ", \(a) waiting" : "") }
+        if a > 0 { return "\(a) waiting for you" }
+        return "All quiet"
+    }
+}
+
+struct Chip: View {
+    let session: Session
+    var g: GlassStyle
+    var color: Color
+    var dim = false
+    var body: some View {
+        Button { SessionOpener.open(session) } label: {
+            HStack(spacing: 6) {
+                Dot(color: color, glow: !dim, size: 6)
+                Text(session.project).font(.system(size: 12)).lineLimit(1)
+                if session.state == .working && !session.subagents.isEmpty {
+                    Text("\(session.subagents.count)").font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Palette.sub)
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .background(Capsule().fill(Palette.sub.opacity(0.14)))
+                }
+            }
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .background(Capsule().fill(g.cell))
+            .opacity(dim ? 0.7 : 1)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(session.state == .working ? session.activity : session.project)
+    }
+}
+
+// MARK: - Stack + Focus
+
+struct StackFocusView: View {
+    @ObservedObject var store: SessionStore
+    @ObservedObject var settings: AppSettings
+    var g: GlassStyle
+
+    var body: some View {
+        let waiting = store.waiting
+        let focus = waiting.first { $0.id == store.focusId }
+        VStack(alignment: .leading, spacing: 0) {
+            if waiting.isEmpty {
+                Text("Nothing needs you right now.")
+                    .font(.system(size: 13)).foregroundStyle(g.sub)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14).padding(.vertical, 11)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(g.cell))
+                    .padding(.top, 6)
+            } else {
+                SectionHeader(dot: AnyView(Dot(color: Palette.wait, glow: true)), title: "Needs you · \(waiting.count)", g: g,
+                              trailing: (focus == nil && waiting.count > 1) ? AnyView(fanButton) : nil)
+                if let focus {
+                    FocusCard(session: focus, store: store, g: g, next: waiting.first { $0.id != focus.id })
+                    let others = waiting.filter { $0.id != focus.id }
+                    if !others.isEmpty {
+                        HStack(spacing: 6) {
+                            Text("Also waiting:").font(.system(size: 11.5)).foregroundStyle(g.sub)
+                            ForEach(others.prefix(4)) { s in
+                                Button { store.focusId = s.id } label: {
+                                    HStack(spacing: 5) { Dot(color: Palette.wait, size: 6); Text(s.project).font(.system(size: 11.5)) }
+                                        .padding(.horizontal, 8).padding(.vertical, 3)
+                                        .background(Capsule().fill(g.cell))
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.top, 8).padding(.horizontal, 4)
+                    }
+                } else if store.fanned {
+                    VStack(spacing: 6) { ForEach(waiting) { card($0) } }
+                } else {
+                    ZStack(alignment: .top) {
+                        if waiting.count > 2 { ghost.padding(.horizontal, 19).offset(y: 11) }
+                        if waiting.count > 1 { ghost.padding(.horizontal, 9).offset(y: 6) }
+                        card(waiting[0])
+                    }
+                    .padding(.bottom, waiting.count > 1 ? 12 : 0)
+                }
+            }
+
+            let running = store.working
+            if !running.isEmpty {
+                SectionHeader(dot: AnyView(Dot(color: Palette.run, glow: true)),
+                              title: "Running · \(running.count)" + (store.subagentCount > 0 ? "   ◦ \(store.subagentCount) subagents" : ""), g: g)
+                FlowLayout(spacing: 5) {
+                    ForEach(running.prefix(14)) { Chip(session: $0, g: g, color: Palette.run) }
+                    if running.count > 14 { Text("+\(running.count - 14) more").font(.system(size: 12)).foregroundStyle(g.sub).padding(4) }
+                }
+            }
+            let idle = store.idle
+            if !idle.isEmpty {
+                SectionHeader(dot: AnyView(Dot(color: Color(hex: 0x6F7279))), title: "Idle · \(idle.count)", g: g)
+                FlowLayout(spacing: 5) {
+                    ForEach(idle.prefix(10)) { Chip(session: $0, g: g, color: Color(hex: 0x6F7279), dim: true) }
+                    if idle.count > 10 { Text("+\(idle.count - 10) more").font(.system(size: 12)).foregroundStyle(g.sub).padding(4) }
+                }
+            }
+        }
+    }
+
+    private var fanButton: some View {
+        Button(store.fanned ? "Stack" : "Show all") { store.fanned.toggle() }
+            .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(g.sub)
+    }
+
+    private var ghost: some View {
+        RoundedRectangle(cornerRadius: 14).fill(Palette.wait.opacity(0.09)).frame(height: 44)
+    }
+
+    private func card(_ s: Session) -> some View {
+        Button { store.focusId = s.id; store.fanned = false } label: {
+            HStack(spacing: 10) {
+                MascotView(state: .waiting, size: 27, phase: s.id.hashValue & 15)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(s.project).font(.system(size: 13, weight: .semibold))
+                    Text(s.waitKind?.label ?? "Waiting").font(.system(size: 11.5)).foregroundStyle(Palette.wait).lineLimit(1)
+                }
+                Spacer()
+                Text(Fmt.since(s.sinceYou, now: store.now)).font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(g.sub)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(g.sub)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 9)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.wait.opacity(0.13)).background(RoundedRectangle(cornerRadius: 16).fill(g.dark ? Color(hex: 0x141416) : .white)))
+            .contentShape(RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct FocusCard: View {
+    let session: Session
+    @ObservedObject var store: SessionStore
+    var g: GlassStyle
+    var next: Session?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                MascotView(state: .waiting, size: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(session.project).font(.system(size: 18, weight: .medium, design: .serif))
+                    Text(session.waitKind?.label ?? "Waiting").font(.system(size: 12)).foregroundStyle(Palette.wait)
+                }
+                Spacer()
+                Button { store.focusId = nil } label: {
+                    Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).frame(width: 24, height: 24)
+                        .background(Circle().fill(g.cell))
+                }.buttonStyle(.plain).foregroundStyle(g.sub).help("Close focus")
+            }
+            if let msg = session.lastMessage, !msg.isEmpty {
+                Text(msg)
+                    .font(.system(size: 13.5, design: .serif))
+                    .lineLimit(7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12).padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(g.fg.opacity(0.06)))
+                    .textSelection(.enabled)
+            }
+            HStack(spacing: 14) {
+                Text("\(Fmt.since(session.sinceYou, now: store.now)) since your last message")
+                Text("\(Fmt.tokens(store.tokens(for: session))) tokens")
+                if let app = SessionOpener.appName(for: session) { Text("in \(app)") }
+            }
+            .font(.system(size: 11.5, weight: .medium, design: .rounded)).foregroundStyle(g.sub)
+            HStack {
+                Button { SessionOpener.open(session) } label: {
+                    Text("Open in \(SessionOpener.appName(for: session) ?? "its app")")
+                        .font(.system(size: 12, weight: .semibold))
+                        .padding(.horizontal, 12).padding(.vertical, 5)
+                        .background(Capsule().fill(g.fg))
+                        .foregroundStyle(g.dark ? Color.black : Color.white)
+                }.buttonStyle(.plain)
+                Spacer()
+                if let next {
+                    Button("Next: \(next.project) ›") { store.focusId = next.id }
+                        .buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(g.sub)
+                }
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 18).fill(Palette.wait.opacity(0.10))
+                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Palette.wait.opacity(0.28)))
+        )
+    }
+}
+
+// MARK: - Compact
+
+struct CompactView: View {
+    @ObservedObject var store: SessionStore
+    @ObservedObject var settings: AppSettings
+    var g: GlassStyle
+
+    var body: some View {
+        let list = store.visibleSessions
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 9) {
+                Color.clear.frame(width: 8)
+                Text("SESSION").frame(maxWidth: .infinity, alignment: .leading)
+                Text("NOW").frame(width: 118, alignment: .leading)
+                Text("TOKENS").frame(width: 50, alignment: .trailing)
+                Text("SINCE YOU").frame(width: 58, alignment: .trailing)
+            }
+            .font(.system(size: 9.5, weight: .semibold)).foregroundStyle(g.sub)
+            .padding(.horizontal, 6).padding(.top, 6).padding(.bottom, 4)
+
+            if list.isEmpty {
+                Text("No Claude Code sessions open.").font(.system(size: 12.5)).foregroundStyle(g.sub).padding(8)
+            }
+            ForEach(Array(list.prefix(16).enumerated()), id: \.element.id) { i, s in
+                if i > 0 && list[i - 1].state != s.state {
+                    Rectangle().fill(g.line).frame(height: 1).padding(.horizontal, 6).padding(.vertical, 3)
+                }
+                Row(s: s, store: store, g: g)
+            }
+            if list.count > 16 {
+                Text("+\(list.count - 16) more").font(.system(size: 11.5)).foregroundStyle(g.sub).padding(6)
+            }
+        }
+    }
+
+    struct Row: View {
+        let s: Session
+        @ObservedObject var store: SessionStore
+        var g: GlassStyle
+        private var hover: Bool { store.hoverId == s.id }
+        var body: some View {
+            Button { SessionOpener.open(s) } label: {
+                HStack(spacing: 9) {
+                    Dot(color: color, glow: s.state != .idle, size: 6).frame(width: 8)
+                    HStack(spacing: 4) {
+                        Text(s.project).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                        if s.state == .working && !s.subagents.isEmpty {
+                            Text("+\(s.subagents.count)").font(.system(size: 10.5, weight: .semibold, design: .rounded)).foregroundStyle(Palette.sub)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(s.shortStatus).font(.system(size: 11, weight: s.state == .waiting ? .semibold : .regular))
+                        .foregroundStyle(s.state == .waiting ? Palette.wait : g.sub)
+                        .lineLimit(1).truncationMode(.tail)
+                        .frame(width: 118, alignment: .leading)
+                    Text(Fmt.tokens(store.tokens(for: s))).font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                        .frame(width: 50, alignment: .trailing)
+                    Text(Fmt.since(s.sinceYou, now: store.now)).font(.system(size: 11, design: .rounded).monospacedDigit()).foregroundStyle(g.sub)
+                        .frame(width: 58, alignment: .trailing)
+                }
+                .padding(.horizontal, 6).frame(height: 27)
+                .background(RoundedRectangle(cornerRadius: 8).fill(hover ? g.cell : .clear))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { inside in
+                if inside { store.hoverId = s.id } else if store.hoverId == s.id { store.hoverId = nil }
+            }
+            .help(s.state == .working ? s.activity : (s.lastMessage ?? s.project))
+        }
+        var color: Color { s.state == .working ? Palette.run : s.state == .waiting ? Palette.wait : Color(hex: 0x6F7279) }
+    }
+}
+
+// MARK: - Usage
+
+struct UsageStrip: View {
+    @ObservedObject var store: SessionStore
+    var g: GlassStyle
+    var body: some View {
+        VStack(spacing: 6) {
+            Rectangle().fill(g.line).frame(height: 1)
+            HStack(alignment: .top, spacing: 14) {
+                limit("5-hour left", store.limits.fiveHour, Palette.h5)
+                limit("Weekly left", store.limits.weekly, Palette.wk)
+                stat("CPU", store.cpu)
+                stat("GPU", store.gpu)
+            }
+            .padding(.horizontal, 4).padding(.top, 4)
+            Text(sourceLine).font(.system(size: 10)).foregroundStyle(g.sub).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
+        }
+        .padding(.top, 12)
+    }
+    var sourceLine: String {
+        let l = store.limits
+        guard l.source != "none" else { return "Limits: no data yet. They appear after your next Claude Code reply in a terminal." }
+        return "Limits from \(l.source), updated \(Fmt.since(l.asOf, now: store.now)) ago"
+    }
+    func limit(_ title: String, _ w: LimitWindow?, _ c: Color) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title.uppercased()).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(g.sub)
+            Text(w.map { "\($0.leftPercent)%" } ?? "–").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+            GeometryReader { p in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(g.fg.opacity(0.14))
+                    Capsule().fill(c).frame(width: p.size.width * CGFloat(w?.leftPercent ?? 0) / 100)
+                }
+            }.frame(height: 3)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    func stat(_ title: String, _ v: Double?) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(g.sub)
+            Text(v.map { "\(Int($0))%" } ?? "–").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+        }
+        .frame(width: 44, alignment: .leading)
+    }
+}
+
+struct UsageLine: View {
+    @ObservedObject var store: SessionStore
+    var g: GlassStyle
+    var body: some View {
+        VStack(spacing: 6) {
+            Rectangle().fill(g.line).frame(height: 1)
+            HStack(spacing: 6) {
+                part("5h left", store.limits.fiveHour.map { "\($0.leftPercent)%" })
+                Text("·"); part("week", store.limits.weekly.map { "\($0.leftPercent)%" })
+                Text("·"); part("cpu", store.cpu.map { "\(Int($0))%" })
+                Text("·"); part("gpu", store.gpu.map { "\(Int($0))%" })
+                Spacer()
+            }
+            .font(.system(size: 11, design: .rounded)).foregroundStyle(g.sub)
+            .padding(.horizontal, 6)
+        }
+        .padding(.top, 8)
+    }
+    func part(_ l: String, _ v: String?) -> some View {
+        HStack(spacing: 4) { Text(l); Text(v ?? "–").fontWeight(.semibold).foregroundStyle(g.fg) }
+    }
+}
+
+// MARK: - Flow layout for chips
+
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 6
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxW = proposal.width ?? 500
+        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, widest: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0 && x + s.width > maxW { x = 0; y += rowH + spacing; rowH = 0 }
+            x += s.width + spacing
+            rowH = max(rowH, s.height)
+            widest = max(widest, x - spacing)
+        }
+        return CGSize(width: min(maxW, widest), height: y + rowH)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowH: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + s.width > bounds.maxX { x = bounds.minX; y += rowH + spacing; rowH = 0 }
+            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
+            x += s.width + spacing
+            rowH = max(rowH, s.height)
+        }
+    }
+}

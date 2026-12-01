@@ -1,0 +1,150 @@
+import Foundation
+
+/// Adds and removes Agent Notch's hooks and status line in ~/.claude/settings.json.
+/// Always backs the file up first, merges (never overwrites other settings or hooks),
+/// and only ever removes entries it added itself.
+enum Installer {
+    static let events = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PermissionRequest", "Notification",
+                         "Stop", "SubagentStart", "SubagentStop", "SessionEnd"]
+    static let marker = "agent-notch-hook"
+    static let statusMarker = "agent-notch-statusline"
+
+    /// Tests point this at a copy via AGENT_NOTCH_CLAUDE_SETTINGS.
+    static var settingsURL: URL {
+        if let p = ProcessInfo.processInfo.environment["AGENT_NOTCH_CLAUDE_SETTINGS"], !p.isEmpty { return URL(fileURLWithPath: p) }
+        return Paths.claudeSettings
+    }
+
+    enum Failure: LocalizedError {
+        case unreadable(String)
+        var errorDescription: String? {
+            switch self { case .unreadable(let m): return m }
+        }
+    }
+
+    static func read() throws -> [String: Any] {
+        let url = settingsURL
+        guard FileManager.default.fileExists(atPath: url.path) else { return [:] }
+        let data = try Data(contentsOf: url)
+        if data.isEmpty { return [:] }
+        guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw Failure.unreadable("\(url.path) is not a JSON object, so it was left untouched.")
+        }
+        return obj
+    }
+
+    @discardableResult
+    static func backup() throws -> URL? {
+        let url = settingsURL
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        try FileManager.default.createDirectory(at: Paths.backups, withIntermediateDirectories: true)
+        let f = DateFormatter()
+        f.dateFormat = "yyyyMMdd-HHmmss-SSS"
+        let stamp = f.string(from: Date())
+        var dest = Paths.backups.appendingPathComponent("settings-\(stamp).json")
+        var n = 2
+        while FileManager.default.fileExists(atPath: dest.path) {
+            dest = Paths.backups.appendingPathComponent("settings-\(stamp)-\(n).json")
+            n += 1
+        }
+        try FileManager.default.copyItem(at: url, to: dest)
+        return dest
+    }
+
+    static func write(_ obj: [String: Any]) throws {
+        let data = try JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+        try FileManager.default.createDirectory(at: settingsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: settingsURL, options: .atomic)
+    }
+
+    static func isOurs(_ group: Any) -> Bool {
+        guard let g = group as? [String: Any], let hooks = g["hooks"] as? [[String: Any]] else { return false }
+        return hooks.contains { ($0["command"] as? String)?.contains(marker) == true }
+    }
+
+    static func isInstalled() -> Bool {
+        guard let s = try? read(), let hooks = s["hooks"] as? [String: Any] else { return false }
+        return events.allSatisfy { ev in (hooks[ev] as? [Any])?.contains(where: isOurs) == true }
+    }
+
+    static func quoted(_ path: String) -> String { "\"\(path)\"" }
+
+    /// Returns a short report of what changed.
+    static func install() throws -> String {
+        var s = try read()
+        let backupURL = try backup()
+        var hooks = s["hooks"] as? [String: Any] ?? [:]
+        var added: [String] = []
+        for ev in events {
+            var groups = hooks[ev] as? [Any] ?? []
+            if groups.contains(where: isOurs) { continue }
+            groups.append([
+                "hooks": [[
+                    "type": "command",
+                    "command": quoted(Paths.hookScript.path),
+                    "async": true,
+                    "timeout": 10,
+                ] as [String: Any]],
+            ] as [String: Any])
+            hooks[ev] = groups
+            added.append(ev)
+        }
+        s["hooks"] = hooks
+
+        var statusNote = "status line already set up"
+        let current = s["statusLine"] as? [String: Any]
+        let currentCmd = current?["command"] as? String
+        if currentCmd?.contains(statusMarker) != true {
+            if let currentCmd, !currentCmd.isEmpty {
+                // Keep the user's own status line working: ours saves the data, then runs theirs.
+                try FileManager.default.createDirectory(at: Paths.appDir, withIntermediateDirectories: true)
+                try currentCmd.write(to: Paths.statusLineOriginal, atomically: true, encoding: .utf8)
+                statusNote = "status line wrapped (your own status line still shows)"
+            } else {
+                statusNote = "status line added (it prints nothing; it only saves limits for the app)"
+            }
+            var sl = current ?? [:]
+            sl["type"] = "command"
+            sl["command"] = quoted(Paths.statusLineScript.path)
+            s["statusLine"] = sl
+        }
+        try write(s)
+        var lines = [added.isEmpty ? "Hooks were already installed." : "Added hooks: \(added.joined(separator: ", "))."]
+        lines.append("Claude Code \(statusNote).")
+        if let backupURL { lines.append("Backup: \(backupURL.path)") }
+        return lines.joined(separator: "\n")
+    }
+
+    static func uninstall() throws -> String {
+        var s = try read()
+        let backupURL = try backup()
+        var removed = 0
+        if var hooks = s["hooks"] as? [String: Any] {
+            for (ev, val) in hooks {
+                guard var groups = val as? [Any] else { continue }
+                let before = groups.count
+                groups.removeAll(where: isOurs)
+                removed += before - groups.count
+                hooks[ev] = groups.isEmpty ? nil : groups
+            }
+            s["hooks"] = hooks.isEmpty ? nil : hooks
+        }
+        var statusNote = "No status line changes."
+        if let sl = s["statusLine"] as? [String: Any], (sl["command"] as? String)?.contains(statusMarker) == true {
+            if let orig = try? String(contentsOf: Paths.statusLineOriginal, encoding: .utf8), !orig.isEmpty {
+                var restored = sl
+                restored["command"] = orig
+                s["statusLine"] = restored
+                statusNote = "Your original status line is restored."
+            } else {
+                s["statusLine"] = nil
+                statusNote = "Removed the Agent Notch status line."
+            }
+            try? FileManager.default.removeItem(at: Paths.statusLineOriginal)
+        }
+        try write(s)
+        var lines = ["Removed \(removed) Agent Notch hook entr\(removed == 1 ? "y" : "ies").", statusNote]
+        if let backupURL { lines.append("Backup: \(backupURL.path)") }
+        return lines.joined(separator: "\n")
+    }
+}

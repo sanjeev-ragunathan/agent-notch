@@ -1,0 +1,12 @@
+#!/bin/sh
+# Agent Notch status line: saves the JSON Claude Code passes to status lines
+# (it includes rate_limits: 5-hour and weekly usage) for the app to read.
+# If you already had a status line, setup saved it and it still runs here.
+D="$HOME/.agent-notch"
+input=$(cat)
+mkdir -p "$D" 2>/dev/null
+printf '%s' "$input" > "$D/.statusline.$$" 2>/dev/null && mv "$D/.statusline.$$" "$D/statusline.json" 2>/dev/null
+if [ -s "$D/statusline-original" ]; then
+  printf '%s' "$input" | sh -c "$(cat "$D/statusline-original")"
+fi
+exit 0
