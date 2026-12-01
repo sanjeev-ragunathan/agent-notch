@@ -12,26 +12,11 @@ enum Snapshot {
         store.injectDemo()
         let settings = AppSettings.shared
         let geo = NotchGeometry(hasNotch: true, notchWidth: 186, barHeight: 32, topOffset: 0)
-        // Background photo: docs/goldengate.jpg (CC BY 2.5, credited in docs/CREDITS.md).
-        let photo = NSImage(contentsOf: dir.deletingLastPathComponent().appendingPathComponent("goldengate.jpg"))
-        @ViewBuilder func wallpaper() -> some View {
-            if let photo {
-                GeometryReader { g in
-                    let scale = max(g.size.width / photo.size.width, 1)
-                    Image(nsImage: photo).resizable().interpolation(.high)
-                        .frame(width: photo.size.width * scale, height: photo.size.height * scale)
-                        .frame(width: g.size.width, height: g.size.height, alignment: .top)
-                        .clipped()
-                }
-            } else {
-                LinearGradient(colors: [Color(hex: 0x4E7A1A), Color(hex: 0x2B4A0E)], startPoint: .top, endPoint: .bottom)
-            }
-        }
 
         func shot(_ name: String, width: CGFloat = 760, height: CGFloat, geo: NotchGeometry = geo, setup: () -> Void) {
             setup()
             let view = ZStack(alignment: .top) {
-                wallpaper()
+                LinearGradient(colors: [Color(hex: 0x4E7A1A), Color(hex: 0x2B4A0E)], startPoint: .top, endPoint: .bottom)
                 if !geo.hasNotch { // the menu bar of a Mac without a notch
                     Color.black.opacity(0.35).frame(height: 24).frame(maxHeight: .infinity, alignment: .top)
                 }
@@ -60,9 +45,10 @@ enum Snapshot {
         // README banner: title on the left, the real panel on the right.
         settings.layout = .stack; store.focusId = nil; store.setOpen(true)
         let banner = ZStack(alignment: .topLeading) {
-            wallpaper()
-            LinearGradient(colors: [Color.black.opacity(0.85), Color.black.opacity(0.6), Color.black.opacity(0.1)],
-                           startPoint: .leading, endPoint: .trailing)
+            LinearGradient(colors: [Color(hex: 0x1A1712), Color(hex: 0x2A1E16), Color(hex: 0x14110E)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            RadialGradient(colors: [Color(hex: 0xD97757, opacity: 0.35), .clear], center: .init(x: 0.78, y: 0.1),
+                           startRadius: 10, endRadius: 520)
             HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 18) {
                     MascotView(state: .working, size: 92)
