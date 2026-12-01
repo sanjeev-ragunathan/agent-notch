@@ -4,7 +4,8 @@ import AppKit
 /// - iTerm2: the exact session (by ITERM_SESSION_ID).
 /// - Terminal: the exact tab (by tty).
 /// - VS Code / Cursor and friends: the window for that folder.
-/// - Claude desktop app and other terminals: brings the app to the front.
+/// - Claude desktop app: that exact session (via Desktop's own claude:// link), else the app.
+/// - Other terminals: brings the app to the front.
 enum SessionOpener {
     static let claudeDesktop = "com.anthropic.claudefordesktop"
     private static let termBundles: [String: String] = [
@@ -31,6 +32,10 @@ enum SessionOpener {
     static func open(_ s: Session) {
         guard let b = bundleId(for: s) else {
             if !s.cwd.isEmpty { NSWorkspace.shared.open(URL(fileURLWithPath: s.cwd)) }
+            return
+        }
+        if b == claudeDesktop, let e = DesktopSessions.entry(forCli: s.id, fresh: true), !e.archived,
+           let url = DesktopSessions.deepLink(e), NSWorkspace.shared.open(url) {
             return
         }
         if b == "com.googlecode.iterm2", let raw = s.host.itermSessionId, let uuid = raw.split(separator: ":").last {

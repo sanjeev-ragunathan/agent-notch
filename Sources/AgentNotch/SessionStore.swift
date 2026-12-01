@@ -158,6 +158,8 @@ final class SessionStore: ObservableObject {
             if !e.cwd.isEmpty { s.cwd = e.cwd }
             s.name = e.name; s.entrypoint = e.entrypoint; s.pid = e.pid
             if let n = e.name, !n.isEmpty { s.title = n }
+            // Desktop sessions: use the title shown in Claude's sidebar.
+            if e.entrypoint == "claude-desktop", let t = DesktopSessions.entry(forCli: e.sessionId)?.title { s.title = t }
             s.startedAt = e.startedAt; s.registryStatus = e.status; s.registryStatusAt = e.statusAt
             s.inRegistry = true
             // Use the registry when no hook has reported this session, or when it is newer than the last hook.
