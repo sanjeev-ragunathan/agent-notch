@@ -85,8 +85,8 @@ section h2{font-size:32px}
 .island::before,.island::after{content:"";position:absolute;top:0;width:11px;height:11px;pointer-events:none}
 .island::before{left:-11px;background:radial-gradient(circle at 0 100%, transparent 10.5px, #000 11px)}
 .island::after{right:-11px;background:radial-gradient(circle at 100% 100%, transparent 10.5px, #000 11px)}
-.island .topcap{position:absolute;inset:0 0 auto;height:56px;background:linear-gradient(#000 0 34px, transparent);pointer-events:none;opacity:0;transition:opacity .25s;border-radius:inherit}
-.island.open{--openW:max(var(--pw,520px), var(--closedW));left:calc(50% - var(--openW) / 2);width:var(--openW);border-radius:0 0 28px 28px;
+.island .topcap{position:absolute;inset:0 0 auto;height:56px;background:linear-gradient(#000 0, #000 34px, rgba(0,0,0,0) 100%);pointer-events:none;opacity:0;transition:opacity .25s}
+.island.open{--openW:max(var(--pw,520px), calc(186px + 2 * max(var(--lw,40px), var(--rw,40px))));left:calc(50% - var(--openW) / 2);width:var(--openW);border-radius:0 0 28px 28px;
   /* opening: a lively, slightly springy grow (same as the app) */
   transition:left .46s var(--ease-open), width .46s var(--ease-open), border-radius .46s var(--ease-open), box-shadow .4s;
   box-shadow:0 30px 70px -18px rgb(0 0 0 / .55), inset 0 -1px 0 var(--g-edge), inset 1px 0 0 var(--g-edge), inset -1px 0 0 var(--g-edge)}
@@ -197,16 +197,16 @@ body[data-glass="clear"] .fcard{background:color-mix(in srgb,var(--wait) 14%,rgb
 .runchips .vb{color:var(--g-sub);font-size:11px}
 /* Compact */
 .clist{display:grid}
-.chead{display:grid;grid-template-columns:10px minmax(0,1fr) 78px 46px 40px 10px;gap:9px;padding:0 6px 4px;font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--g-sub)}
+.chead{display:grid;grid-template-columns:8px minmax(0,1fr) 118px 50px 58px 0;white-space:nowrap;gap:9px;padding:0 6px 4px;font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--g-sub)}
 .chead span:nth-child(n+4){text-align:right}
-.crow{display:grid;grid-template-columns:10px minmax(0,1fr) 78px 46px 40px 10px;gap:9px;align-items:center;height:27px;padding:0 6px;border-radius:8px;font-size:12.5px}
+.crow{display:grid;grid-template-columns:8px minmax(0,1fr) 118px 50px 58px 0;gap:9px;align-items:center;height:27px;padding:0 6px;border-radius:8px;font-size:12.5px}
 .crow:hover{background:var(--g-hover)}
 .crow b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crow .tg2{font-size:11px;color:var(--g-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crow.st-waiting .tg2{color:var(--wait);font-weight:600}
 .crow .num{font-size:11px;text-align:right}
 .go{color:var(--g-sub);font-size:10px;opacity:0;transition:opacity .15s}
-.crow:hover .go{opacity:1}
+.crow .go{display:none} /* the app has no arrow in Compact */
 .csep{height:1px;background:var(--g-line);margin:4px 6px}
 .crow .dot{width:6px;height:6px}
 .fresh{animation:fresh 1.2s ease-out}
@@ -216,7 +216,7 @@ body[data-glass="clear"] .fcard{background:color-mix(in srgb,var(--wait) 14%,rgb
 
 /* drop-down note under the closed bar */
 /* the bar itself grows down (and wider if needed) to hold the note */
-.island.noting{--nW:max(var(--closedW), var(--notew,0px));left:calc(50% - var(--nW) / 2);width:var(--nW);border-radius:0 0 20px 20px;transition:left .46s var(--ease-open), width .46s var(--ease-open), border-radius .46s var(--ease-open)}
+.island.noting{--nW:max(calc(186px + 2 * max(var(--lw,40px), var(--rw,40px))), var(--notew,0px));left:calc(50% - var(--nW) / 2);width:var(--nW);border-radius:0 0 20px 20px;transition:left .46s var(--ease-open), width .46s var(--ease-open), border-radius .46s var(--ease-open)}
 .nbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease-close)}
 .island.noting .nbody{grid-template-rows:1fr;transition:grid-template-rows .46s var(--ease-open)}
 .nbody > div{overflow:hidden;min-height:0}
