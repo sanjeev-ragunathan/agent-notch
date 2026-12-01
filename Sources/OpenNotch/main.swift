@@ -64,7 +64,7 @@ if args.contains("--stats") {
     runCLI {
         let st = SystemStats(); _ = st.cpuPercent(); Thread.sleep(forTimeInterval: 1)
         func p(_ v: Double?) -> String { v.map { "\(Int($0.rounded()))%" } ?? "–" }
-        return "cpu \(p(st.cpuPercent()))  gpu \(p(st.gpuPercent()))  ram \(p(st.ramPercent())) of \(Fmt.memory(ProcessInfo.processInfo.physicalMemory))  pressure \(st.ramPressure()?.word ?? "–")"
+        return "cpu \(p(st.cpuPercent()))  gpu \(p(st.gpuPercent()))  ram \(p(st.ramPercent())) of \(Fmt.memory(ProcessInfo.processInfo.physicalMemory))"
     }
 }
 if args.contains("--unregister-login") { runCLI { try SMAppService.mainApp.unregister(); return "Login item removed." } }

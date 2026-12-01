@@ -1,8 +1,8 @@
 import Foundation
 import IOKit
 
-/// CPU from host statistics, GPU from the IOAccelerator's PerformanceStatistics, RAM from VM statistics
-/// and macOS's memory pressure level. No admin rights needed.
+/// CPU from host statistics, GPU from the IOAccelerator's PerformanceStatistics, RAM from VM statistics.
+/// No admin rights needed.
 final class SystemStats {
     private var lastTicks: (user: UInt64, sys: UInt64, idle: UInt64, nice: UInt64)?
 
@@ -44,18 +44,6 @@ final class SystemStats {
         return min(100, used / total * 100)
     }
 
-    /// macOS's own memory pressure: 1 normal, 2 warning, 4 critical.
-    func ramPressure() -> MemoryPressure? {
-        var level: Int32 = 0
-        var size = MemoryLayout<Int32>.size
-        guard sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &size, nil, 0) == 0 else { return nil }
-        switch level {
-        case 4: return .critical
-        case 2: return .high
-        default: return .ok
-        }
-    }
-
     func gpuPercent() -> Double? {
         var iter: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &iter) == KERN_SUCCESS else { return nil }
@@ -75,9 +63,3 @@ final class SystemStats {
     }
 }
 
-enum MemoryPressure: Int, Equatable {
-    case ok = 1, high = 2, critical = 4
-    var word: String { self == .ok ? "OK" : self == .high ? "High" : "Critical" }
-    /// How full the meter looks: a third, two thirds, or full.
-    var fill: Double { self == .ok ? 33 : self == .high ? 66 : 100 }
-}

@@ -35,8 +35,6 @@ enum DockEdge: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var vertical: Bool { self == .left || self == .right }
 }
-/// How RAM reads: percent used (like Activity Monitor's Memory Used) or macOS's memory pressure.
-enum RamMode: String, CaseIterable, Identifiable { case percent, pressure; var id: String { rawValue } }
 /// How it looks on a display without a notch.
 enum NoNotchStyle: String, CaseIterable, Identifiable { case notch, pill; var id: String { rawValue } }
 
@@ -59,7 +57,6 @@ final class AppSettings: ObservableObject {
     @Published var sound: Bool { didSet { save("sound", sound) } }
     @Published var externalDisplays: Bool { didSet { save("externalDisplays", externalDisplays) } }
     @Published var position: DockEdge { didSet { save("position", position.rawValue) } }
-    @Published var ramMode: RamMode { didSet { save("ramMode", ramMode.rawValue) } }
     @Published var noNotchStyle: NoNotchStyle { didSet { save("noNotchStyle", noNotchStyle.rawValue) } }
     /// Keep the notch visible while swiping between Spaces / full-screen apps.
     @Published var stayOnSpaces: Bool { didSet { save("stayOnSpaces", stayOnSpaces) } }
@@ -87,7 +84,6 @@ final class AppSettings: ObservableObject {
         sound = d.object(forKey: "sound") as? Bool ?? false
         externalDisplays = d.object(forKey: "externalDisplays") as? Bool ?? true
         position = DockEdge(rawValue: d.string(forKey: "position") ?? "") ?? .top
-        ramMode = RamMode(rawValue: d.string(forKey: "ramMode") ?? "") ?? .percent
         noNotchStyle = NoNotchStyle(rawValue: d.string(forKey: "noNotchStyle") ?? "") ?? .notch
         stayOnSpaces = d.object(forKey: "stayOnSpaces") as? Bool ?? true
         doneClearsAfter = d.object(forKey: "doneClearsAfter") as? Int ?? 0

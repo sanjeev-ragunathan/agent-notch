@@ -332,15 +332,7 @@ struct BarItemView: View {
         case .gpu:
             labelled("gpu", store.gpu.map { "\(Int($0))%" } ?? "–")
         case .ram:
-            let r = RamReading.of(store, mode: settings.ramMode)
-            if settings.ramMode == .pressure, let r {
-                HStack(spacing: 4) {
-                    Text("ram").font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(Palette.barDim)
-                    Text(r.text).font(num).foregroundStyle(r.color)
-                }
-            } else {
-                labelled("ram", r?.text ?? "–")
-            }
+            labelled("ram", store.ram.map { "\(Int($0))%" } ?? "–")
         case .beads:
             Beads(sessions: store.visibleSessions)
         }

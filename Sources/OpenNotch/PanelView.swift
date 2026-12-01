@@ -349,7 +349,7 @@ struct UsageStrip: View {
                 meter("Weekly used", store.limits.weekly.map { Double($0.used) }, Palette.wk, sub: store.limits.weekly?.resetText)
                 meter("CPU used", store.cpu, Palette.run, sub: "all apps")
                 meter("GPU used", store.gpu, Color(hex: 0xC49BFF), sub: "all apps")
-                ramMeter
+                meter("RAM used", store.ram, Color(hex: 0x5AC8C8), sub: Fmt.memory(ProcessInfo.processInfo.physicalMemory))
             }
             .padding(.horizontal, 4).padding(.top, 4)
             Text(sourceLine).font(.system(size: 10)).foregroundStyle(g.sub).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
@@ -361,24 +361,6 @@ struct UsageStrip: View {
         guard l.source != "none" else { return "Limits: no data yet. They appear after your next Claude Code reply in a terminal." }
         return "Limits from \(l.source), updated \(Fmt.since(l.asOf, now: store.now)) ago"
     }
-    private var ramMeter: some View {
-        let mode = AppSettings.shared.ramMode
-        let r = RamReading.of(store, mode: mode)
-        return VStack(alignment: .leading, spacing: 3) {
-            Text(mode == .pressure ? "MEMORY PRESSURE" : "RAM USED").font(.system(size: 9.5, weight: .semibold)).foregroundStyle(g.sub).lineLimit(1)
-            Text(r?.text ?? "–").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
-                .foregroundStyle(mode == .pressure ? (r?.color ?? g.fg) : g.fg)
-            GeometryReader { p in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(g.fg.opacity(0.14))
-                    Capsule().fill(r?.color ?? .clear).frame(width: p.size.width * CGFloat(max(0, min(100, r?.fill ?? 0))) / 100)
-                }
-            }.frame(height: 3)
-            Text(Fmt.memory(ProcessInfo.processInfo.physicalMemory)).font(.system(size: 10)).foregroundStyle(g.sub).lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     /// Percent used, with a bar that turns red past 85%.
     func meter(_ title: String, _ v: Double?, _ c: Color, sub: String?) -> some View {
         let pct = max(0, min(100, v ?? 0))
@@ -411,7 +393,7 @@ struct UsageLine: View {
                 Text("·"); part("week", store.limits.weekly.map { "\($0.used)%" })
                 Text("·"); part("cpu", store.cpu.map { "\(Int($0))%" })
                 Text("·"); part("gpu", store.gpu.map { "\(Int($0))%" })
-                Text("·"); part("ram", RamReading.of(store, mode: AppSettings.shared.ramMode)?.text)
+                Text("·"); part("ram", store.ram.map { "\(Int($0))%" })
                 Spacer()
             }
             .font(.system(size: 11, design: .rounded)).foregroundStyle(g.sub)
