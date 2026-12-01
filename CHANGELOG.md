@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Any edge:** Settings → General → Position puts OpenNotch on the bottom, left or right edge (top stays around the notch). Same shape turned to face the edge, stays clear of the Dock; on the sides the pieces stack and the note and panel slide out sideways.
+- **Any edge:** Settings → General → Position puts OpenNotch on the bottom, left or right edge (top stays around the notch). Same shape turned to face the edge, sitting right on it; on the sides the pieces stack and the note and panel slide out sideways.
 
 ## 0.2.0 (2026-12-01)
 

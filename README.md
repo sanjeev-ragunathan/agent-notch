@@ -46,7 +46,7 @@ On a Mac without a notch (MacBook Air M1, iMac, an external display), OpenNotch 
 | <img src="docs/snapshots/edge-bottom.png" width="420" alt="Docked to the bottom edge"> | <img src="docs/snapshots/edge-left-note.png" width="300" alt="Docked to the left edge, with a note"> |
 |---|---|
 
-Prefer it somewhere else? **Settings → General → Position** puts it on the **bottom**, **left** or **right** edge instead. It keeps the same shape, hugs that edge, and stays clear of the Dock. On the sides, the pieces stack and the panel slides out sideways.
+Prefer it somewhere else? **Settings → General → Position** puts it on the **bottom**, **left** or **right** edge instead. It keeps the same shape and sits right on that edge of the screen. On the sides, the pieces stack and the panel slides out sideways.
 
 ### A tap on the shoulder
 

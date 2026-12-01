@@ -283,7 +283,7 @@ private struct GeneralPane: View {
                     Text("Right").tag(DockEdge.right)
                 } label: {
                     Text("Position")
-                    Text("Top sits around the notch. Bottom, Left and Right hug that edge of the screen and stay clear of the Dock.")
+                    Text("Top sits around the notch. Bottom, Left and Right hug that edge of the screen.")
                 }
                 .pickerStyle(.segmented)
                 Toggle(isOn: $settings.externalDisplays) {
