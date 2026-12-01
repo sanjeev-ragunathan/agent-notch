@@ -69,8 +69,22 @@ enum Installer {
 
     static func quoted(_ path: String) -> String { "\"\(path)\"" }
 
+    /// Copies the two helper scripts bundled inside the app to ~/.agent-notch/bin, so the
+    /// downloaded app works without running setup.sh. Refreshed on every launch.
+    static func installHelpers() {
+        Paths.ensureAppDirs()
+        for (name, dest) in [("agent-notch-hook", Paths.hookScript), ("agent-notch-statusline", Paths.statusLineScript)] {
+            guard let src = Bundle.main.resourceURL?.appendingPathComponent(name),
+                  FileManager.default.fileExists(atPath: src.path) else { continue }
+            try? FileManager.default.removeItem(at: dest)
+            try? FileManager.default.copyItem(at: src, to: dest)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dest.path)
+        }
+    }
+
     /// Returns a short report of what changed.
     static func install() throws -> String {
+        installHelpers()
         var s = try read()
         let backupURL = try backup()
         var hooks = s["hooks"] as? [String: Any] ?? [:]

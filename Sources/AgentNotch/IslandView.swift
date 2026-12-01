@@ -132,15 +132,21 @@ struct IslandView: View {
     private func background(open: Bool, glass: GlassStyle, radius: CGFloat) -> some View {
         // Glass and black are both always present and cross-fade, so the colour never
         // snaps while the shape is still large.
+        // Every layer is flexible, so the shape is exactly the size the layout gives it
+        // (the fixed-height top fade lives in an overlay and can't stretch it).
         ZStack(alignment: .top) {
             Group {
                 if !snapshot { VisualEffect(material: glass.dark ? .hudWindow : .popover) }
                 glass.tint
-                LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: geo.barHeight + 22)
             }
             .opacity(open ? 1 : 0)
             Color.black.opacity(open ? 0 : 1)
+        }
+        .overlay(alignment: .top) {
+            LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: geo.barHeight + 22)
+                .opacity(open ? 1 : 0)
+                .allowsHitTesting(false)
         }
         .clipShape(NotchShape(bottomRadius: radius, shoulder: geo.hasNotch ? 10 : 0))
         .overlay {

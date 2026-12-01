@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Paths.ensureAppDirs()
         try? String(getpid()).write(to: Paths.pidFile, atomically: true, encoding: .utf8)
         if demo { store.injectDemo() }
+        Installer.installHelpers()
         store.start()
 
         notch = NotchWindowController(store: store, settings: settings)
@@ -47,6 +48,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             .throttle(for: .seconds(1), scheduler: RunLoop.main, latest: true)
             .sink { [weak self] _ in self?.refreshStatusIcon() }
             .store(in: &cancellables)
+        if !demo { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.offerToConnect() } }
+    }
+
+    /// First launch from a download: ask once before touching ~/.claude/settings.json.
+    private func offerToConnect() {
+        let key = "askedToConnect"
+        guard !UserDefaults.standard.bool(forKey: key), !Installer.isInstalled() else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        let alert = NSAlert()
+        alert.messageText = "Connect Agent Notch to Claude Code?"
+        alert.informativeText = """
+        Agent Notch adds a few hooks and a status line to ~/.claude/settings.json so it knows the moment a session starts working, finishes, or needs you, and can show your 5-hour and weekly usage.
+
+        Your file is backed up first and your own settings are kept. You can remove everything later from Settings → General.
+        """
+        alert.addButton(withTitle: "Connect")
+        alert.addButton(withTitle: "Not Now")
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn {
+            do { _ = try Installer.install() } catch {
+                let err = NSAlert(error: error)
+                err.runModal()
+            }
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
