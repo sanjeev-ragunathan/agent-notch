@@ -27,8 +27,6 @@ struct GlassStyle {
                                   cell: .white.opacity(0.06), line: .white.opacity(0.09), dark: true)
         case .clear: return .init(tint: .black.opacity(0.28), fg: .white, sub: .white.opacity(0.74),
                                   cell: .white.opacity(0.12), line: .white.opacity(0.2), dark: true)
-        case .frost: return .init(tint: Color(hex: 0xFCFAF6, opacity: 0.7), fg: Color(hex: 0x211F1B), sub: Color(hex: 0x211F1B, opacity: 0.6),
-                                  cell: .white.opacity(0.55), line: .black.opacity(0.08), dark: false)
         }
     }
 }

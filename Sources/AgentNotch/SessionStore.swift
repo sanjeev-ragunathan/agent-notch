@@ -65,7 +65,7 @@ final class SessionStore: ObservableObject {
                 if let g = stats.gpuPercent(), Int(g) != gpu.map(Int.init) { gpu = g }
             }
         }
-        if tickCount % 15 == 0 { let l = Limits.read(); if l != limits { limits = l } }
+        if tickCount % 5 == 0 { let l = Limits.read(); if l != limits { limits = l } } // cheap; keeps up with Claude Code refreshing its cache
         if tickCount % 600 == 0 { statsCache = StatsCache.read(); recomputeTotals() }
         // Optionally, finished sessions you haven't opened settle to idle after a while (Settings).
         let clearAfter = TimeInterval(settings.doneClearsAfter * 60)

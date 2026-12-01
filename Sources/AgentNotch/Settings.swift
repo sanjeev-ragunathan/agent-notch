@@ -26,7 +26,7 @@ enum BarItem: String, CaseIterable, Identifiable, Codable {
 
 enum AttnMode: String, CaseIterable, Identifiable { case note, bar, off; var id: String { rawValue } }
 enum PanelLayout: String, CaseIterable, Identifiable { case stack, compact; var id: String { rawValue } }
-enum Glass: String, CaseIterable, Identifiable { case smoke, clear, frost; var id: String { rawValue } }
+enum Glass: String, CaseIterable, Identifiable { case smoke, clear; var id: String { rawValue } }
 enum OpenOn: String, CaseIterable, Identifiable { case click, hover; var id: String { rawValue } }
 
 @MainActor

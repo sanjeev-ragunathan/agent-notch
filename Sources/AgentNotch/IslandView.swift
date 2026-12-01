@@ -145,13 +145,15 @@ struct IslandView: View {
         .overlay(alignment: .top) {
             LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
                 .frame(height: geo.barHeight + 22)
-                .opacity(open ? 1 : 0)
+                .opacity(open && geo.hasNotch ? 1 : 0) // only needed to blend into the physical notch
                 .allowsHitTesting(false)
         }
-        .clipShape(NotchShape(bottomRadius: radius, shoulder: geo.hasNotch ? 10 : 0))
+        // With a notch: flush with the bezel. Without one: a free-floating capsule / rounded panel.
+        .clipShape(geo.hasNotch ? AnyShape(NotchShape(bottomRadius: radius, shoulder: 10))
+                                : AnyShape(RoundedRectangle(cornerRadius: open ? 22 : geo.barHeight / 2, style: .continuous)))
         .overlay {
             if !geo.hasNotch && !open {
-                NotchShape(bottomRadius: radius, shoulder: 0).stroke(.white.opacity(0.08))
+                RoundedRectangle(cornerRadius: geo.barHeight / 2, style: .continuous).stroke(.white.opacity(0.1))
             }
         }
         .shadow(color: .black.opacity(open ? 0.45 : 0), radius: 24, y: 14)

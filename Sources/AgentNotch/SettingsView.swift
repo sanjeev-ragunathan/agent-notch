@@ -233,7 +233,6 @@ private struct PanelPane: View {
                 Picker("Glass", selection: $settings.glass) {
                     Text("Smoke").tag(Glass.smoke)
                     Text("Clear").tag(Glass.clear)
-                    Text("Frost").tag(Glass.frost)
                 }
                 .pickerStyle(.segmented)
                 Picker("Open the panel", selection: $settings.openOn) {
