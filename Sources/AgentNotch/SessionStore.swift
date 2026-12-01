@@ -124,12 +124,19 @@ final class SessionStore: ObservableObject {
         recomputeTotals()
     }
 
-    /// All-time = Claude Code's own total (what `/stats` shows) + only the tokens written to
-    /// transcripts since Claude Code last saved that total. Without its stats file, the
-    /// transcripts alone (which may miss sessions older than Claude Code keeps).
+    /// All-time, computed the way Claude Code's `/stats` does: its saved totals for every day
+    /// before its last save day, plus a live count from the transcripts from that day on.
+    /// (Its saved "today" is a partial snapshot, so it's replaced by the live count.)
+    /// Without its stats file: the transcripts alone.
     private func recomputeTotals() {
         today = perDay[TranscriptScanner.localDay()] ?? TokenCount()
-        if let sc = statsCache, let saved = sc.savedAt {
+        if let sc = statsCache, let last = sc.lastDay, !sc.daily.isEmpty {
+            let saved = sc.daily.filter { $0.key < last }.values.reduce(0, +)
+            let live = perDay.filter { $0.key >= last }.values.reduce(TokenCount(), +)
+            // "New tokens only" has no per-day split in Claude Code's file: use its total + tokens since it saved.
+            let fresh = sc.total.fresh + (sc.savedAt.map { lastSnapshot.tokens(since: $0).fresh } ?? 0)
+            allTime = TokenCount(total: saved + live.total, fresh: fresh)
+        } else if let sc = statsCache, let saved = sc.savedAt {
             allTime = sc.total + lastSnapshot.tokens(since: saved)
         } else if let sc = statsCache, let last = sc.lastDay {
             allTime = perDay.filter { $0.key > last }.values.reduce(sc.total, +)

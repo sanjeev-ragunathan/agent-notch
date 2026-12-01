@@ -281,6 +281,13 @@ private struct GeneralPane: View {
                     Text("A session that finished stays in Needs you so you know to take a look.")
                 }
             }
+            Section("Updates") {
+                Toggle(isOn: $settings.checkUpdates) {
+                    Text("Check for updates automatically")
+                    Text("Once a day, Agent Notch asks GitHub whether a newer version exists. Nothing about you or your sessions is sent. Off by default.")
+                }
+                UpdateRow(updater: Updater.shared)
+            }
             Section("Claude Code connection") {
                 LabeledContent("Hooks", value: hooks ? "Installed" : "Not installed")
                 Text("Hooks tell Agent Notch the moment a session starts working or needs you. Without them it falls back to Claude Code's session list, which is slower and can't tell \"done\" from \"needs permission\".")
@@ -292,7 +299,7 @@ private struct GeneralPane: View {
                 if let message = ui.message { Text(message).font(.caption).textSelection(.enabled) }
             }
             Section("Privacy") {
-                Text("Everything stays on this Mac. No account, no network access, no telemetry. Agent Notch only reads Claude Code's local files and receives its hook events.")
+                Text("Everything stays on this Mac. No account, no telemetry. The only network request is the optional update check above, and it sends nothing about you or your sessions.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -303,5 +310,22 @@ private struct GeneralPane: View {
     private func run(_ f: () throws -> String) {
         do { ui.message = try f() } catch { ui.message = error.localizedDescription }
         ui.hooks = Installer.isInstalled()
+    }
+}
+
+/// Version, "Check now", and "Install" when a newer release exists.
+private struct UpdateRow: View {
+    @ObservedObject var updater: Updater
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("Version \(updater.currentVersion)").foregroundStyle(.secondary)
+            Spacer()
+            if !updater.status.isEmpty { Text(updater.status).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+            if let rel = updater.available {
+                Button("Install \(rel.version)") { Task { await updater.install() } }.disabled(updater.busy)
+            } else {
+                Button("Check now") { Task { await updater.check(userInitiated: true) } }.disabled(updater.busy)
+            }
+        }
     }
 }

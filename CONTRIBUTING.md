@@ -49,7 +49,7 @@ docs/                     website (index.html) and README images
 
 These keep Agent Notch trustworthy and light. PRs that break them won't be merged.
 
-1. **Nothing leaves the Mac.** No network calls, analytics or update pings.
+1. **Nothing about the user leaves the Mac.** No analytics. The only network call is the opt-in update check, which is off by default and sends nothing personal. Don't add others.
 2. **Never slow Claude Code down.** Hooks stay `async` and never block or fail.
 3. **Be careful with `~/.claude/settings.json`.** Always back up first, only merge, and only ever remove entries Agent Notch added.
 4. **Stay light when idle.** Check CPU with Activity Monitor before and after. Avoid per-frame SwiftUI work, and publish state only when something visible changed.

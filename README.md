@@ -84,7 +84,7 @@ You only need Apple's Command Line Tools (`xcode-select --install`); full Xcode 
 
 ## How it works
 
-Everything is read locally. **Nothing leaves your Mac**: no account, no network access, no telemetry.
+Everything is read locally. **Nothing about you leaves your Mac**: no account, no telemetry. The only network request is an **optional** update check (off by default), which asks GitHub for the latest version number and sends nothing about you or your sessions.
 
 | You see | It comes from |
 |---|---|
@@ -101,6 +101,13 @@ Everything is read locally. **Nothing leaves your Mac**: no account, no network 
 **What it can't see:** regular chats in the Claude desktop app and on claude.ai, because nothing about them is stored on your Mac. Claude Code sessions anywhere (terminal, editors, the desktop app's Code tab) all show up.
 
 ---
+
+## Updating
+
+- **Automatic (optional):** turn on **Settings → General → Check for updates automatically**. Once a day Agent Notch checks this repo's releases. When there's a new version, **Update to …** appears in the menu bar. One click downloads it, swaps the app and relaunches.
+- **Manually:** download the latest [AgentNotch.dmg](https://github.com/sanjeev-ragunathan/agent-notch/releases/latest/download/AgentNotch.dmg) and replace the app, or in a clone run `git pull && ./setup.sh`.
+
+Your settings and hooks are kept either way.
 
 ## Uninstall
 

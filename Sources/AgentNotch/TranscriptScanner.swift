@@ -5,8 +5,9 @@ import Darwin
 ///
 /// - Reads each file once, then only the bytes appended since last time (offsets are cached),
 ///   so a 600 MB transcript costs nothing after the first pass.
-/// - Assistant messages are written several times while streaming; each message id is counted once
-///   (later copies only add the difference).
+/// - Counts tokens the same way Claude Code's `/stats` does: every saved assistant record's usage,
+///   including the extra copies written while a reply streams. That's what people compare the
+///   notch against, so matching it matters more than de-duplicating.
 /// - Subagent transcripts (<session>/subagents/agent-*.jsonl) count towards their parent session.
 final class TranscriptScanner {
     struct FileState: Codable {
@@ -18,7 +19,7 @@ final class TranscriptScanner {
         var perMinute: [Int: TokenCount]? = [:]
         var total = TokenCount()
     }
-    private struct CacheFile: Codable { var version = 2; var files: [String: FileState] }
+    private struct CacheFile: Codable { var version = 3; var files: [String: FileState] }
 
     struct Snapshot {
         var perSession: [String: TokenCount] = [:]
@@ -192,11 +193,8 @@ final class TranscriptScanner {
         let day = dayString(ts)
         let minute = ts.flatMap { iso.date(from: $0) }.map { Int($0.timeIntervalSince1970 / 60) }
 
-        var seen = recent[path] ?? [:]
-        let delta = seen[id].map { tc - $0 } ?? tc
-        seen[id] = tc
-        if seen.count > 1500 { seen = [id: tc] }
-        recent[path] = seen
+        _ = id
+        let delta = tc // every record counts, like Claude Code's /stats
 
         state.total = state.total + delta
         state.perDay[day] = (state.perDay[day] ?? TokenCount()) + delta
@@ -234,7 +232,7 @@ final class TranscriptScanner {
 
     private func loadCache() {
         guard let data = try? Data(contentsOf: cacheURL),
-              let c = try? JSONDecoder().decode(CacheFile.self, from: data), c.version == 2 else { return } // older cache: rescan once
+              let c = try? JSONDecoder().decode(CacheFile.self, from: data), c.version == 3 else { return } // older cache (different counting): rescan once
         files = c.files
     }
 
@@ -262,6 +260,8 @@ struct StatsCache {
     var lastDay: String?
     /// When Claude Code last wrote the file: its total covers everything up to this moment.
     var savedAt: Date?
+    /// Claude Code's per-day totals (all tokens), keyed "yyyy-MM-dd".
+    var daily: [String: Int] = [:]
 
     static func read() -> StatsCache? {
         guard let data = try? Data(contentsOf: Paths.claudeStatsCache),
@@ -274,6 +274,10 @@ struct StatsCache {
             s.total = s.total + TokenCount(total: fresh + i("cacheReadInputTokens"), fresh: fresh)
         }
         s.lastDay = j["lastComputedDate"] as? String
+        for d in j["dailyModelTokens"] as? [[String: Any]] ?? [] {
+            guard let date = d["date"] as? String, let byModel = d["tokensByModel"] as? [String: Any] else { continue }
+            s.daily[date] = byModel.values.reduce(0) { $0 + ((($1 as? NSNumber)?.intValue) ?? 0) }
+        }
         s.savedAt = (try? Paths.claudeStatsCache.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         return s
     }

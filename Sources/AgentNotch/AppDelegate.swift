@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if demo { store.injectDemo() }
         Installer.installHelpers()
         store.start()
+        Updater.shared.start()
 
         notch = NotchWindowController(store: store, settings: settings)
         notch.show()
@@ -38,6 +39,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.notch.show() }
         }
+        settings.$checkUpdates.dropFirst().sink { _ in
+            DispatchQueue.main.async { Updater.shared.start() }
+        }.store(in: &cancellables)
         settings.$stayOnSpaces.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.notch.show() }
         }.store(in: &cancellables)
@@ -105,6 +109,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         summary.isEnabled = false
         menu.addItem(summary)
         menu.addItem(.separator())
+        if let rel = Updater.shared.available {
+            let up = NSMenuItem(title: "Update to \(rel.version)…", action: #selector(installUpdate), keyEquivalent: "")
+            up.target = self
+            menu.addItem(up)
+            menu.addItem(.separator())
+        }
         let show = NSMenuItem(title: store.isOpen ? "Hide Panel" : "Show Panel", action: #selector(togglePanel), keyEquivalent: "n")
         show.keyEquivalentModifierMask = [.command, .option]
         show.target = self
@@ -123,6 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func togglePanel() { store.toggleOpen() }
+    @objc private func installUpdate() { Task { await Updater.shared.install() } }
     @objc private func toggleLogin() { settings.launchAtLogin.toggle() }
     @objc private func quit() { NSApp.terminate(nil) }
 

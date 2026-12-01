@@ -10,7 +10,7 @@ func runCLI(_ f: () throws -> String) -> Never {
 if args.contains("--install-hooks") { runCLI(Installer.install) }
 if args.contains("--uninstall-hooks") { runCLI(Installer.uninstall) }
 if args.contains("--hooks-status") { runCLI { Installer.isInstalled() ? "installed" : "not installed" } }
-if args.contains("--version") { runCLI { "Agent Notch 0.1.2" } }
+if args.contains("--version") { runCLI { "Agent Notch 0.1.3" } }
 if args.contains("--totals") {
     // Prints the all-time total the app shows, next to Claude Code's own saved total.
     MainActor.assumeIsolated {
@@ -27,6 +27,19 @@ if args.contains("--totals") {
         print("Added since Claude Code saved: \(n(store.allTime.total - (sc?.total.total ?? 0)))")
     }
     exit(0)
+}
+if args.contains("--check-update") || args.contains("--self-update") {
+    // For testing the updater from a terminal.
+    MainActor.assumeIsolated {
+        Task {
+            await Updater.shared.check(userInitiated: true)
+            print(Updater.shared.status)
+            if args.contains("--self-update"), Updater.shared.available != nil { await Updater.shared.install(); print(Updater.shared.status) }
+            exit(0)
+        }
+        RunLoop.main.run(until: Date().addingTimeInterval(180))
+    }
+    exit(1)
 }
 if args.contains("--toggle") {
     DistributedNotificationCenter.default().postNotificationName(Notification.Name("dev.agentnotch.toggle"), object: nil, deliverImmediately: true)

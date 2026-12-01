@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 (2026-11-30)
+
+- **Total tokens match Claude Code's `/stats`:** Claude Code's saved totals for past days, plus a live count for today, counted the same way it counts (every saved record).
+- **Optional updates:** Settings → General → Check for updates automatically (off by default). Once a day it asks GitHub for the latest version; Update appears in the menu bar and installs in one click.
+
 ## 0.1.2 (2026-11-30)
 
 - **Accurate all-time tokens:** the total now starts from Claude Code's own total (what `/stats` shows) and adds only what was used since Claude Code last saved it, minute by minute. Before, it could freeze or lag between Claude Code's saves.

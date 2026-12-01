@@ -51,6 +51,8 @@ final class AppSettings: ObservableObject {
     @Published var stayOnSpaces: Bool { didSet { save("stayOnSpaces", stayOnSpaces) } }
     /// Minutes a finished session stays in "Needs you"; 0 = until you open it or reply.
     @Published var doneClearsAfter: Int { didSet { save("doneClearsAfter", doneClearsAfter) } }
+    /// Opt-in: once a day, ask GitHub whether a newer release exists. Off by default.
+    @Published var checkUpdates: Bool { didSet { save("checkUpdates", checkUpdates) } }
 
     private init() {
         let d = UserDefaults.standard
@@ -72,6 +74,7 @@ final class AppSettings: ObservableObject {
         externalDisplays = d.object(forKey: "externalDisplays") as? Bool ?? true
         stayOnSpaces = d.object(forKey: "stayOnSpaces") as? Bool ?? true
         doneClearsAfter = d.object(forKey: "doneClearsAfter") as? Int ?? 0
+        checkUpdates = d.object(forKey: "checkUpdates") as? Bool ?? false
     }
 
     private func save(_ key: String, _ value: Any) { d.set(value, forKey: key) }
