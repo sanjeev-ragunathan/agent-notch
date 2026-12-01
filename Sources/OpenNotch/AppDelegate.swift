@@ -46,6 +46,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settings.$stayOnSpaces.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.notch.show() }
         }.store(in: &cancellables)
+        settings.$position.dropFirst().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.notch.show() }
+        }.store(in: &cancellables)
         settings.$noNotchStyle.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.notch.show() }
         }.store(in: &cancellables)

@@ -69,3 +69,27 @@ struct NotchShape: Shape {
         return p
     }
 }
+
+/// The notch shape turned to face any screen edge: flat against the edge, with the same
+/// soft shoulders where it meets it and rounded corners on the open side.
+struct EdgeShape: Shape {
+    var edge: DockEdge
+    var radius: CGFloat
+    var shoulder: CGFloat = 10
+    var animatableData: CGFloat {
+        get { radius }
+        set { radius = newValue }
+    }
+    func path(in r: CGRect) -> Path {
+        let along = edge.vertical ? r.height : r.width, depth = edge.vertical ? r.width : r.height
+        let base = NotchShape(bottomRadius: radius, shoulder: shoulder).path(in: CGRect(x: 0, y: 0, width: along, height: depth))
+        let t: CGAffineTransform
+        switch edge {
+        case .top: t = CGAffineTransform(translationX: r.minX, y: r.minY)
+        case .bottom: t = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: r.minX, ty: r.maxY)
+        case .left: t = CGAffineTransform(a: 0, b: 1, c: 1, d: 0, tx: r.minX, ty: r.minY)
+        case .right: t = CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: r.maxX, ty: r.minY)
+        }
+        return base.applying(t)
+    }
+}

@@ -41,6 +41,13 @@ You choose what sits left and right of the camera.
 
 On a Mac without a notch (MacBook Air M1, iMac, an external display), OpenNotch draws its own: solid black, attached to the top edge, with a small gap where a camera would be. It has the same bar, note and panel. Prefer it floating? Choose **A floating pill** in Settings → General.
 
+### Any edge you like
+
+| <img src="docs/snapshots/edge-bottom.png" width="420" alt="Docked to the bottom edge"> | <img src="docs/snapshots/edge-left-note.png" width="300" alt="Docked to the left edge, with a note"> |
+|---|---|
+
+Prefer it somewhere else? **Settings → General → Position** puts it on the **bottom**, **left** or **right** edge instead. It keeps the same shape, hugs that edge, and stays clear of the Dock. On the sides, the pieces stack and the panel slides out sideways.
+
 ### A tap on the shoulder
 
 <img src="docs/snapshots/bar-note.png" width="640" alt="The bar grows a line to say which session is done">

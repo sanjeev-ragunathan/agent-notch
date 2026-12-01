@@ -57,6 +57,15 @@ enum Snapshot {
         shot("bar-nonotch", height: 80, geo: drawn, menuBar: true) { store.setOpen(false); store.noteSessionId = nil }
         shot("note-nonotch", height: 90, geo: drawn, menuBar: true) { store.setOpen(false); store.noteSessionId = "demo-3" }
         let pill = NotchGeometry(hasNotch: false, notchWidth: 6, barHeight: 30, topOffset: 30)
+        // Other edges (Settings → General → Position).
+        let bottom = NotchGeometry(hasNotch: true, notchWidth: NotchGeometry.edgeGap, barHeight: 32, topOffset: 0, edge: .bottom)
+        shot("edge-bottom", height: 90, geo: bottom) { store.setOpen(false); store.noteSessionId = "demo-3" }
+        let left = NotchGeometry(hasNotch: true, notchWidth: NotchGeometry.sideGap, barHeight: 32, topOffset: 0, edge: .left)
+        shot("edge-left", width: 520, height: 320, geo: left) { store.setOpen(false); store.noteSessionId = nil }
+        shot("edge-left-note", width: 520, height: 320, geo: left) { store.setOpen(false); store.noteSessionId = "demo-3" }
+        shot("edge-left-panel", width: 760, height: 640, geo: left) { settings.layout = .stack; store.focusId = nil; store.setOpen(true) }
+        let right = NotchGeometry(hasNotch: true, notchWidth: NotchGeometry.sideGap, barHeight: 32, topOffset: 0, edge: .right)
+        shot("edge-right", width: 520, height: 320, geo: right) { store.setOpen(false); store.noteSessionId = nil }
         shot("bar-pill", height: 90, geo: pill) { store.setOpen(false); store.noteSessionId = nil }
         shot("panel-pill", height: 560, geo: pill) { settings.layout = .stack; store.focusId = nil; store.setOpen(true) }
 
