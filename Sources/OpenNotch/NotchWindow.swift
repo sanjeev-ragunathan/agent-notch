@@ -37,7 +37,8 @@ final class NotchWindowController {
         panel?.orderOut(nil)
         panel = nil
         guard let screen = targetScreen() else { return }
-        let geo = NotchGeometry.of(screen, noNotch: settings.noNotchStyle)
+        let edge = settings.position
+        let geo = NotchGeometry.of(screen, noNotch: settings.noNotchStyle, edge: edge)
         let centerX: CGFloat = {
             if geo.hasNotch, let l = screen.auxiliaryTopLeftArea {
                 // auxiliary areas are relative to the screen; the panel frame is global
@@ -47,7 +48,17 @@ final class NotchWindowController {
             }
             return screen.frame.midX
         }()
-        let frame = NSRect(x: centerX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height)
+        // Bottom sits on the screen's very bottom edge, like the notch on the top edge (it shows
+        // above the Dock if the Dock is there). The sides stay clear of a side Dock (visibleFrame).
+        let vis = screen.visibleFrame
+        let size = NSSize(width: self.size.width, height: edge.vertical ? min(self.size.height, vis.height) : self.size.height)
+        let frame: NSRect
+        switch edge {
+        case .top: frame = NSRect(x: centerX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height)
+        case .bottom: frame = NSRect(x: screen.frame.midX - size.width / 2, y: screen.frame.minY, width: size.width, height: size.height)
+        case .left: frame = NSRect(x: vis.minX, y: vis.midY - size.height / 2, width: size.width, height: size.height)
+        case .right: frame = NSRect(x: vis.maxX - size.width, y: vis.midY - size.height / 2, width: size.width, height: size.height)
+        }
 
         let p = NotchPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.isOpaque = false

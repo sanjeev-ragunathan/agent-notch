@@ -7,11 +7,20 @@ struct NotchGeometry: Equatable {
     var notchWidth: CGFloat
     var barHeight: CGFloat
     var topOffset: CGFloat
+    /// Which edge it hugs. Only `.top` uses the physical notch.
+    var edge: DockEdge = .top
+
+    /// Gap left in the middle on the bottom and side edges (there's no camera there).
+    static let edgeGap: CGFloat = 22
+    static let sideGap: CGFloat = 4
 
     /// Width of the pretend camera gap on displays without a notch.
     static let drawnNotchWidth: CGFloat = 72
 
-    static func of(_ screen: NSScreen, noNotch: NoNotchStyle = .notch) -> NotchGeometry {
+    static func of(_ screen: NSScreen, noNotch: NoNotchStyle = .notch, edge: DockEdge = .top) -> NotchGeometry {
+        if edge != .top {
+            return NotchGeometry(hasNotch: true, notchWidth: edge.vertical ? sideGap : edgeGap, barHeight: 32, topOffset: 0, edge: edge)
+        }
         let top = screen.safeAreaInsets.top
         if top > 0 {
             let l = screen.auxiliaryTopLeftArea?.width ?? 0
@@ -32,11 +41,22 @@ struct NotchGeometry: Equatable {
 extension AnyTransition {
     /// Panel and note content: appear only once the black shape has mostly grown
     /// (a short fade and a 6 pt drop), and disappear quickly before it shrinks back.
-    static var contentReveal: AnyTransition {
-        .asymmetric(
-            insertion: .opacity.combined(with: .offset(y: -6))
+    static var contentReveal: AnyTransition { contentReveal(from: .top) }
+
+    /// The same reveal, sliding out from whichever edge the island hugs.
+    static func contentReveal(from edge: DockEdge) -> AnyTransition {
+        func off(_ d: CGFloat) -> CGSize {
+            switch edge {
+            case .top: return CGSize(width: 0, height: -d)
+            case .bottom: return CGSize(width: 0, height: d)
+            case .left: return CGSize(width: -d, height: 0)
+            case .right: return CGSize(width: d, height: 0)
+            }
+        }
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(off(6)))
                 .animation(.easeOut(duration: 0.22).delay(0.16)),
-            removal: .opacity.combined(with: .offset(y: -4)).animation(.easeIn(duration: 0.12))
+            removal: .opacity.combined(with: .offset(off(4))).animation(.easeIn(duration: 0.12))
         )
     }
 }
@@ -54,13 +74,18 @@ struct IslandFrameLayout: Layout {
     var barHeight: CGFloat
     var top: CGFloat
     var panelWidth: CGFloat?
+    var edge: DockEdge = .top
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         CGSize(width: proposal.width ?? 820, height: proposal.height ?? 720)
     }
 
     func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        func sub(_ r: IslandRole) -> LayoutSubview? { subviews.first { $0[RoleKey.self] == r } }
+        if edge.vertical { placeOnSide(in: b, subviews: subviews); return }
+        func sub(_ r: IslandRole) -> Slot? {
+            guard let s = subviews.first(where: { $0[RoleKey.self] == r }) else { return nil }
+            return Slot(base: s, bounds: b, flip: edge == .bottom)
+        }
         let minWing: CGFloat = 14
         let L = max(minWing, sub(.left)?.sizeThatFits(.unspecified).width ?? 0)
         let R = max(minWing, sub(.right)?.sizeThatFits(.unspecified).width ?? 0)
@@ -86,6 +111,55 @@ struct IslandFrameLayout: Layout {
         sub(.background)?.place(at: CGPoint(x: cx - n / 2 - lw, y: y0),
                                 proposal: ProposedViewSize(width: lw + n + rw, height: barHeight + extraH))
     }
+
+    /// Bottom edge: lay out exactly as on top, then flip each frame vertically within the bounds.
+    private struct Slot {
+        let base: LayoutSubview
+        let bounds: CGRect
+        let flip: Bool
+        func sizeThatFits(_ p: ProposedViewSize) -> CGSize { base.sizeThatFits(p) }
+        func place(at pt: CGPoint, proposal: ProposedViewSize) {
+            guard flip else { base.place(at: pt, proposal: proposal); return }
+            let h = proposal.height ?? base.sizeThatFits(proposal).height
+            base.place(at: CGPoint(x: pt.x, y: bounds.minY + bounds.maxY - pt.y - h), proposal: proposal)
+        }
+    }
+
+    /// Left and right edges: the bar's two groups stack above and below a small gap, the tab
+    /// is as wide as its widest piece, and the note and panel slide out sideways.
+    private func placeOnSide(in b: CGRect, subviews: Subviews) {
+        func sub(_ r: IslandRole) -> LayoutSubview? { subviews.first { $0[RoleKey.self] == r } }
+        let ls = sub(.left)?.sizeThatFits(.unspecified) ?? .zero
+        let rs = sub(.right)?.sizeThatFits(.unspecified) ?? .zero
+        let tab = max(36, ls.width, rs.width)
+        let n = notchWidth, cy = b.midY
+        let L = max(14, ls.height), R = max(14, rs.height)
+        let toLeft = edge == .left
+        // x of something `depth` wide that starts `inset` away from the edge
+        func x(_ inset: CGFloat, _ depth: CGFloat) -> CGFloat { toLeft ? b.minX + inset : b.maxX - inset - depth }
+
+        // The tab: first group above the gap, second below, like the two sides of the camera.
+        var top = cy - n / 2 - L, bottom = cy + n / 2 + R
+        let mid = (top + bottom) / 2
+        var outward: CGFloat = 0
+        // The note or panel slides out beside the tab, centred on it (kept on screen).
+        func beside(_ v: LayoutSubview, _ size: CGSize) {
+            let h = min(size.height, b.height - 16)
+            let y = min(max(mid - h / 2, b.minY + 8), b.maxY - 8 - h)
+            v.place(at: CGPoint(x: x(tab, size.width), y: y), proposal: ProposedViewSize(width: size.width, height: h))
+            top = min(top, y); bottom = max(bottom, y + h)
+            outward = size.width
+        }
+        if let pw = panelWidth, let p = sub(.panel) {
+            beside(p, CGSize(width: pw, height: p.sizeThatFits(ProposedViewSize(width: pw, height: nil)).height))
+        } else if let note = sub(.note) {
+            beside(note, note.sizeThatFits(.unspecified))
+        }
+        sub(.left)?.place(at: CGPoint(x: x(0, tab), y: cy - n / 2 - L), proposal: ProposedViewSize(width: tab, height: L))
+        sub(.right)?.place(at: CGPoint(x: x(0, tab), y: cy + n / 2), proposal: ProposedViewSize(width: tab, height: R))
+        sub(.background)?.place(at: CGPoint(x: x(0, tab + outward), y: top),
+                                proposal: ProposedViewSize(width: tab + outward, height: bottom - top))
+    }
 }
 
 /// The whole thing: bar around the camera, the drop-down note, and the panel.
@@ -106,7 +180,7 @@ struct IslandView: View {
         let radius: CGFloat = open ? 28 : (note != nil ? 20 : (geo.hasNotch ? 13 : geo.barHeight / 2))
 
         IslandFrameLayout(notchWidth: geo.notchWidth, barHeight: geo.barHeight, top: geo.topOffset,
-                          panelWidth: open ? panelWidth : nil) {
+                          panelWidth: open ? panelWidth : nil, edge: geo.edge) {
             background(open: open, glass: glass, radius: radius)
                 .contentShape(Rectangle())
                 .onTapGesture { if !open || settings.openOn == .click { store.toggleOpen() } }
@@ -117,15 +191,17 @@ struct IslandView: View {
             wing(settings.right, open: open, trailing: false)
                 .layoutValue(key: RoleKey.self, value: .right)
             if let note {
-                NoteRow(session: note) { store.openFromNote() }
-                    .transition(.contentReveal)
+                NoteRow(session: note, side: geo.edge.vertical) { store.openFromNote() }
+                    .transition(.contentReveal(from: geo.edge))
                     .layoutValue(key: RoleKey.self, value: .note)
             }
             if open {
                 PanelView(store: store, settings: settings)
                     .contentShape(Rectangle())
                     .onTapGesture {} // empty panel space shouldn't close it
-                    .transition(.contentReveal)
+                    .padding(geo.edge == .bottom ? .bottom : .top, geo.edge.vertical ? 10 : 0)
+                    .padding(geo.edge == .bottom ? .top : .bottom, geo.edge == .bottom ? 8 : 0)
+                    .transition(.contentReveal(from: geo.edge))
                     .layoutValue(key: RoleKey.self, value: .panel)
             }
         }
@@ -153,21 +229,42 @@ struct IslandView: View {
         .overlay(alignment: .top) {
             LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
                 .frame(height: geo.barHeight + 22)
-                .opacity(open && geo.hasNotch ? 1 : 0) // only needed to blend into the physical notch
+                .opacity(open && geo.hasNotch && geo.edge == .top ? 1 : 0) // only needed to blend into the physical notch
                 .allowsHitTesting(false)
         }
         // With a notch: flush with the bezel. Without one: a free-floating capsule / rounded panel.
-        .clipShape(geo.hasNotch ? AnyShape(NotchShape(bottomRadius: radius, shoulder: 10))
-                                : AnyShape(RoundedRectangle(cornerRadius: open ? 22 : geo.barHeight / 2, style: .continuous)))
+        .clipShape(geo.edge != .top ? AnyShape(EdgeShape(edge: geo.edge, radius: radius))
+                   : geo.hasNotch ? AnyShape(NotchShape(bottomRadius: radius, shoulder: 10))
+                   : AnyShape(RoundedRectangle(cornerRadius: open ? 22 : geo.barHeight / 2, style: .continuous)))
         .overlay {
             if !geo.hasNotch && !open {
                 RoundedRectangle(cornerRadius: geo.barHeight / 2, style: .continuous).stroke(.white.opacity(0.1))
             }
         }
-        .shadow(color: .black.opacity(open ? 0.45 : 0), radius: 24, y: 14)
+        .shadow(color: .black.opacity(open ? 0.45 : 0), radius: 24, y: geo.edge == .bottom ? -14 : 14)
     }
 
+    @ViewBuilder
     private func wing(_ items: [BarItem], open: Bool, trailing: Bool) -> some View {
+        if geo.edge.vertical { sideWing(items, open: open, above: trailing) } else { barWing(items, open: open, trailing: trailing) }
+    }
+
+    /// On the left or right edge: pieces stacked, centred in the tab.
+    private func sideWing(_ items: [BarItem], open: Bool, above: Bool) -> some View {
+        let shown = items.filter { visible($0, open: open) }
+        return VStack(spacing: 9) {
+            ForEach(shown) { BarItemView(item: $0, store: store, settings: settings) }
+        }
+        .padding(.top, shown.isEmpty ? 0 : (above ? 12 : 9))
+        .padding(.bottom, shown.isEmpty ? 0 : (above ? 9 : 12))
+        .padding(.horizontal, shown.isEmpty ? 0 : 8)
+        .fixedSize()
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture { if !open || settings.openOn == .click { store.toggleOpen() } }
+    }
+
+    private func barWing(_ items: [BarItem], open: Bool, trailing: Bool) -> some View {
         let shown = items.filter { visible($0, open: open) }
         return HStack(spacing: 9) {
             ForEach(shown) { BarItemView(item: $0, store: store, settings: settings) }
@@ -313,6 +410,7 @@ struct Beads: View {
 /// The bar grows a line taller to name the session that just finished or needs you.
 struct NoteRow: View {
     let session: Session
+    var side = false
     let action: () -> Void
     var body: some View {
         Button(action: action) {
@@ -322,9 +420,9 @@ struct NoteRow: View {
                 Text(session.waitKind?.phrase ?? "needs you").font(.system(size: 13)).foregroundStyle(Palette.wait)
                 Text("Click to see").font(.system(size: 11.5)).foregroundStyle(Palette.barDim).padding(.leading, 4)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 2)
-            .padding(.bottom, 11)
+            .padding(.horizontal, side ? 14 : 18)
+            .padding(.top, side ? 10 : 2)
+            .padding(.bottom, side ? 10 : 11)
             .fixedSize()
             .contentShape(Rectangle())
         }

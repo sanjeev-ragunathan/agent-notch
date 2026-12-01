@@ -28,6 +28,12 @@ enum AttnMode: String, CaseIterable, Identifiable { case note, bar, off; var id:
 enum PanelLayout: String, CaseIterable, Identifiable { case stack, compact; var id: String { rawValue } }
 enum Glass: String, CaseIterable, Identifiable { case smoke, clear; var id: String { rawValue } }
 enum OpenOn: String, CaseIterable, Identifiable { case click, hover; var id: String { rawValue } }
+/// Which screen edge OpenNotch sits on. Top is around the notch; the others draw their own.
+enum DockEdge: String, CaseIterable, Identifiable {
+    case top, bottom, left, right
+    var id: String { rawValue }
+    var vertical: Bool { self == .left || self == .right }
+}
 /// How it looks on a display without a notch.
 enum NoNotchStyle: String, CaseIterable, Identifiable { case notch, pill; var id: String { rawValue } }
 
@@ -49,6 +55,7 @@ final class AppSettings: ObservableObject {
     @Published var newTokensOnly: Bool { didSet { save("newTokensOnly", newTokensOnly) } }
     @Published var sound: Bool { didSet { save("sound", sound) } }
     @Published var externalDisplays: Bool { didSet { save("externalDisplays", externalDisplays) } }
+    @Published var position: DockEdge { didSet { save("position", position.rawValue) } }
     @Published var noNotchStyle: NoNotchStyle { didSet { save("noNotchStyle", noNotchStyle.rawValue) } }
     /// Keep the notch visible while swiping between Spaces / full-screen apps.
     @Published var stayOnSpaces: Bool { didSet { save("stayOnSpaces", stayOnSpaces) } }
@@ -75,6 +82,7 @@ final class AppSettings: ObservableObject {
         newTokensOnly = d.object(forKey: "newTokensOnly") as? Bool ?? false
         sound = d.object(forKey: "sound") as? Bool ?? false
         externalDisplays = d.object(forKey: "externalDisplays") as? Bool ?? true
+        position = DockEdge(rawValue: d.string(forKey: "position") ?? "") ?? .top
         noNotchStyle = NoNotchStyle(rawValue: d.string(forKey: "noNotchStyle") ?? "") ?? .notch
         stayOnSpaces = d.object(forKey: "stayOnSpaces") as? Bool ?? true
         doneClearsAfter = d.object(forKey: "doneClearsAfter") as? Int ?? 0

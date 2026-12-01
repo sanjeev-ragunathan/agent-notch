@@ -276,6 +276,16 @@ private struct GeneralPane: View {
             Section {
                 Toggle("Launch at login", isOn: Binding(get: { settings.launchAtLogin }, set: { settings.launchAtLogin = $0 }))
                 Toggle("Soft sound when a session needs you", isOn: $settings.sound)
+                Picker(selection: $settings.position) {
+                    Text("Top").tag(DockEdge.top)
+                    Text("Bottom").tag(DockEdge.bottom)
+                    Text("Left").tag(DockEdge.left)
+                    Text("Right").tag(DockEdge.right)
+                } label: {
+                    Text("Position")
+                    Text("Top sits around the notch. Bottom, Left and Right hug that edge of the screen.")
+                }
+                .pickerStyle(.segmented)
                 Toggle(isOn: $settings.externalDisplays) {
                     Text("Use on Macs without a notch")
                     Text("Shows OpenNotch at the top centre of the main display.")
