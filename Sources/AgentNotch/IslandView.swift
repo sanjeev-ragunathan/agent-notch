@@ -28,7 +28,7 @@ extension AnyTransition {
         .asymmetric(
             insertion: .opacity.combined(with: .offset(y: -6))
                 .animation(.easeOut(duration: 0.22).delay(0.16)),
-            removal: .opacity.animation(.easeIn(duration: 0.08))
+            removal: .opacity.combined(with: .offset(y: -4)).animation(.easeIn(duration: 0.12))
         )
     }
 }
@@ -121,23 +121,26 @@ struct IslandView: View {
                     .layoutValue(key: RoleKey.self, value: .panel)
             }
         }
-        .animation(.spring(response: 0.45, dampingFraction: 0.86), value: open)
-        .animation(.spring(response: 0.45, dampingFraction: 0.86), value: note?.id)
+        // Opening: a lively spring. Closing: a calm ease with no bounce, so it settles into the notch.
+        .animation(open ? .spring(response: 0.45, dampingFraction: 0.86) : .smooth(duration: 0.34), value: open)
+        .animation(note != nil ? .spring(response: 0.45, dampingFraction: 0.86) : .smooth(duration: 0.3), value: note?.id)
         .animation(.spring(response: 0.4, dampingFraction: 0.9), value: settings.left)
         .animation(.spring(response: 0.4, dampingFraction: 0.9), value: settings.right)
         .environment(\.colorScheme, .dark)
     }
 
     private func background(open: Bool, glass: GlassStyle, radius: CGFloat) -> some View {
+        // Glass and black are both always present and cross-fade, so the colour never
+        // snaps while the shape is still large.
         ZStack(alignment: .top) {
-            if open {
+            Group {
                 if !snapshot { VisualEffect(material: glass.dark ? .hudWindow : .popover) }
                 glass.tint
                 LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
                     .frame(height: geo.barHeight + 22)
-            } else {
-                Color.black
             }
+            .opacity(open ? 1 : 0)
+            Color.black.opacity(open ? 0 : 1)
         }
         .clipShape(NotchShape(bottomRadius: radius, shoulder: geo.hasNotch ? 10 : 0))
         .overlay {
