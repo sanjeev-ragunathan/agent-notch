@@ -75,6 +75,11 @@ struct IslandFrameLayout: Layout {
     var top: CGFloat
     var panelWidth: CGFloat?
     var edge: DockEdge = .top
+    /// Where the bar's centre sits along the edge (nil = the middle).
+    var anchor: CGFloat? = nil
+    /// Wrapped around the physical notch: exactly there, never nudged.
+    var pinned = false
+    private let margin: CGFloat = 8
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         CGSize(width: proposal.width ?? 820, height: proposal.height ?? 720)
@@ -89,27 +94,33 @@ struct IslandFrameLayout: Layout {
         let minWing: CGFloat = 14
         let L = max(minWing, sub(.left)?.sizeThatFits(.unspecified).width ?? 0)
         let R = max(minWing, sub(.right)?.sizeThatFits(.unspecified).width ?? 0)
-        let cx = b.midX, n = notchWidth, y0 = b.minY + top
-        var side: CGFloat?
+        let n = notchWidth, y0 = b.minY + top
+        var cx = anchor.map { b.minX + $0 } ?? b.midX
+        if !pinned { cx = min(max(cx, b.minX + margin + n / 2 + L), b.maxX - margin - n / 2 - R) }
+        // The note or panel opens centred under the bar, nudged inward near a corner.
+        func across(_ w: CGFloat) -> CGFloat { min(max(cx - w / 2, b.minX + margin), b.maxX - margin - w) }
+        var lo = cx - n / 2 - L, hi = cx + n / 2 + R
         var extraH: CGFloat = 0
 
         if let pw = panelWidth, let p = sub(.panel) {
             let w = max(pw, n + 2 * max(L, R))
-            side = (w - n) / 2
             let h = p.sizeThatFits(ProposedViewSize(width: w, height: nil)).height
-            p.place(at: CGPoint(x: cx - w / 2, y: y0 + barHeight), proposal: ProposedViewSize(width: w, height: h))
+            let x = across(w)
+            p.place(at: CGPoint(x: x, y: y0 + barHeight), proposal: ProposedViewSize(width: w, height: h))
+            lo = min(lo, x); hi = max(hi, x + w)
             extraH = h
         } else if let note = sub(.note) {
             let s = note.sizeThatFits(.unspecified)
-            side = max(L, R, (s.width - n) / 2)
-            note.place(at: CGPoint(x: cx - s.width / 2, y: y0 + barHeight), proposal: ProposedViewSize(s))
+            // At least as wide as the bar, so the shape stays one even block.
+            let w = max(s.width, n + 2 * max(L, R))
+            let x = across(w)
+            note.place(at: CGPoint(x: x + (w - s.width) / 2, y: y0 + barHeight), proposal: ProposedViewSize(s))
+            lo = min(lo, x); hi = max(hi, x + w)
             extraH = s.height
         }
         sub(.left)?.place(at: CGPoint(x: cx - n / 2 - L, y: y0), proposal: ProposedViewSize(width: L, height: barHeight))
         sub(.right)?.place(at: CGPoint(x: cx + n / 2, y: y0), proposal: ProposedViewSize(width: R, height: barHeight))
-        let lw = side ?? L, rw = side ?? R
-        sub(.background)?.place(at: CGPoint(x: cx - n / 2 - lw, y: y0),
-                                proposal: ProposedViewSize(width: lw + n + rw, height: barHeight + extraH))
+        sub(.background)?.place(at: CGPoint(x: lo, y: y0), proposal: ProposedViewSize(width: hi - lo, height: barHeight + extraH))
     }
 
     /// Bottom edge: lay out exactly as on top, then flip each frame vertically within the bounds.
@@ -132,8 +143,9 @@ struct IslandFrameLayout: Layout {
         let ls = sub(.left)?.sizeThatFits(.unspecified) ?? .zero
         let rs = sub(.right)?.sizeThatFits(.unspecified) ?? .zero
         let tab = max(36, ls.width, rs.width)
-        let n = notchWidth, cy = b.midY
+        let n = notchWidth
         let L = max(14, ls.height), R = max(14, rs.height)
+        let cy = min(max(anchor.map { b.minY + $0 } ?? b.midY, b.minY + margin + n / 2 + L), b.maxY - margin - n / 2 - R)
         let toLeft = edge == .left
         // x of something `depth` wide that starts `inset` away from the edge
         func x(_ inset: CGFloat, _ depth: CGFloat) -> CGFloat { toLeft ? b.minX + inset : b.maxX - inset - depth }
@@ -145,7 +157,7 @@ struct IslandFrameLayout: Layout {
         // The note or panel slides out beside the tab, centred on it (kept on screen).
         func beside(_ v: LayoutSubview, _ size: CGSize) {
             let h = min(size.height, b.height - 16)
-            let y = min(max(mid - h / 2, b.minY + 8), b.maxY - 8 - h)
+            let y = min(max(mid - h / 2, b.minY + margin), b.maxY - margin - h)
             v.place(at: CGPoint(x: x(tab, size.width), y: y), proposal: ProposedViewSize(width: size.width, height: h))
             top = min(top, y); bottom = max(bottom, y + h)
             outward = size.width
@@ -167,9 +179,26 @@ struct IslandFrameLayout: Layout {
 struct IslandView: View {
     @ObservedObject var store: SessionStore
     @ObservedObject var settings: AppSettings
-    var geo: NotchGeometry
+    @ObservedObject var placement: Placement
     var onRect: (CGRect) -> Void = { _ in }
     var snapshot = false
+
+    private var geo: NotchGeometry { placement.geo }
+
+    init(store: SessionStore, settings: AppSettings, placement: Placement, onRect: @escaping (CGRect) -> Void = { _ in }) {
+        self.store = store
+        self.settings = settings
+        self.placement = placement
+        self.onRect = onRect
+    }
+
+    /// Fixed geometry, centred (snapshots).
+    init(store: SessionStore, settings: AppSettings, geo: NotchGeometry, snapshot: Bool = false) {
+        self.store = store
+        self.settings = settings
+        self.placement = Placement(geo: geo)
+        self.snapshot = snapshot
+    }
 
     private var panelWidth: CGFloat { settings.layout == .stack ? 520 : 440 }
 
@@ -180,10 +209,12 @@ struct IslandView: View {
         let radius: CGFloat = open ? 28 : (note != nil ? 20 : (geo.hasNotch ? 13 : geo.barHeight / 2))
 
         IslandFrameLayout(notchWidth: geo.notchWidth, barHeight: geo.barHeight, top: geo.topOffset,
-                          panelWidth: open ? panelWidth : nil, edge: geo.edge) {
+                          panelWidth: open ? panelWidth : nil, edge: geo.edge,
+                          anchor: placement.layoutAnchor, pinned: placement.onNotch) {
             background(open: open, glass: glass, radius: radius)
                 .contentShape(Rectangle())
                 .onTapGesture { if !open || settings.openOn == .click { store.toggleOpen() } }
+                .simultaneousGesture(drag, including: open ? .subviews : .all)
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }, action: { onRect($0) })
                 .layoutValue(key: RoleKey.self, value: .background)
             wing(settings.left, open: open, trailing: true)
@@ -213,6 +244,18 @@ struct IslandView: View {
         .environment(\.colorScheme, .dark)
     }
 
+    /// Drag the bar along its edge. It needs a few points of movement first, so clicks still
+    /// open it. Grabbing the bar while the panel is open (hover users) closes the panel and drags.
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .global)
+            .onChanged { v in
+                guard !snapshot else { return }
+                if !placement.dragging && store.isOpen { store.setOpen(false) }
+                placement.drag(by: geo.edge.vertical ? v.translation.height : v.translation.width)
+            }
+            .onEnded { _ in placement.endDrag() }
+    }
+
     private func background(open: Bool, glass: GlassStyle, radius: CGFloat) -> some View {
         // Glass and black are both always present and cross-fade, so the colour never
         // snaps while the shape is still large.
@@ -226,10 +269,14 @@ struct IslandView: View {
             .opacity(open ? 1 : 0)
             Color.black.opacity(open ? 0 : 1)
         }
-        .overlay(alignment: .top) {
-            LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: geo.barHeight + 22)
-                .opacity(open && geo.hasNotch && geo.edge == .top ? 1 : 0) // only needed to blend into the physical notch
+        // Black leaves quickly as it opens, and comes back only as it's nearly closed, so you
+        // never see a big black block grow or shrink.
+        .animation(open ? .easeOut(duration: 0.18) : .easeIn(duration: 0.3), value: open)
+        .overlay(alignment: fadeAlignment) {
+            // The edge it hugs stays black, so the open panel grows out of the bar (and the notch).
+            LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: fadeStart, endPoint: fadeEnd)
+                .frame(width: geo.edge.vertical ? 64 : nil, height: geo.edge.vertical ? nil : geo.barHeight + 22)
+                .opacity(open && geo.hasNotch ? 1 : 0)
                 .allowsHitTesting(false)
         }
         // With a notch: flush with the bezel. Without one: a free-floating capsule / rounded panel.
@@ -242,6 +289,16 @@ struct IslandView: View {
             }
         }
         .shadow(color: .black.opacity(open ? 0.45 : 0), radius: 24, y: geo.edge == .bottom ? -14 : 14)
+    }
+
+    private var fadeAlignment: Alignment {
+        switch geo.edge { case .top: return .top; case .bottom: return .bottom; case .left: return .leading; case .right: return .trailing }
+    }
+    private var fadeStart: UnitPoint {
+        switch geo.edge { case .top: return .top; case .bottom: return .bottom; case .left: return .leading; case .right: return .trailing }
+    }
+    private var fadeEnd: UnitPoint {
+        switch geo.edge { case .top: return .bottom; case .bottom: return .top; case .left: return .trailing; case .right: return .leading }
     }
 
     @ViewBuilder
@@ -262,6 +319,7 @@ struct IslandView: View {
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .onTapGesture { if !open || settings.openOn == .click { store.toggleOpen() } }
+        .simultaneousGesture(drag)
     }
 
     private func barWing(_ items: [BarItem], open: Bool, trailing: Bool) -> some View {
@@ -275,6 +333,7 @@ struct IslandView: View {
         .frame(maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture { if !open || settings.openOn == .click { store.toggleOpen() } }
+        .simultaneousGesture(drag)
     }
 
     private func visible(_ item: BarItem, open: Bool) -> Bool {

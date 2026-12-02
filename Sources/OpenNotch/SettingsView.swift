@@ -283,9 +283,15 @@ private struct GeneralPane: View {
                     Text("Right").tag(DockEdge.right)
                 } label: {
                     Text("Position")
-                    Text("Top sits around the notch. Bottom, Left and Right hug that edge of the screen.")
+                    Text("Drag the bar to move it along that edge. On top, drop it over the notch to put it back around the camera.")
                 }
                 .pickerStyle(.segmented)
+                LabeledContent {
+                    Button("Reset position") { settings.resetPlacement() }
+                } label: {
+                    Text("Moved it?")
+                    Text("Puts it back in the default spot on this edge.")
+                }
                 Toggle(isOn: $settings.externalDisplays) {
                     Text("Use on Macs without a notch")
                     Text("Shows OpenNotch at the top centre of the main display.")
