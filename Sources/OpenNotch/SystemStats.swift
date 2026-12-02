@@ -1,7 +1,8 @@
 import Foundation
 import IOKit
 
-/// CPU from host statistics, GPU from the IOAccelerator's PerformanceStatistics. No admin rights needed.
+/// CPU from host statistics, GPU from the IOAccelerator's PerformanceStatistics, RAM from VM statistics.
+/// No admin rights needed.
 final class SystemStats {
     private var lastTicks: (user: UInt64, sys: UInt64, idle: UInt64, nice: UInt64)?
 
@@ -24,6 +25,25 @@ final class SystemStats {
         return total > 0 ? busy / total * 100 : nil
     }
 
+    /// "Memory Used" as Activity Monitor shows it: app memory + wired + compressed, as a percent of installed RAM.
+    func ramPercent() -> Double? {
+        var vm = vm_statistics64()
+        var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64_data_t>.size / MemoryLayout<integer_t>.size)
+        let kr = withUnsafeMutablePointer(to: &vm) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
+            }
+        }
+        guard kr == KERN_SUCCESS else { return nil }
+        var pageSize: vm_size_t = 0
+        host_page_size(mach_host_self(), &pageSize)
+        let total = Double(ProcessInfo.processInfo.physicalMemory)
+        guard total > 0, pageSize > 0 else { return nil }
+        let app = Double(vm.internal_page_count) - Double(vm.purgeable_count)
+        let used = (max(app, 0) + Double(vm.wire_count) + Double(vm.compressor_page_count)) * Double(pageSize)
+        return min(100, used / total * 100)
+    }
+
     func gpuPercent() -> Double? {
         var iter: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &iter) == KERN_SUCCESS else { return nil }
@@ -42,3 +62,4 @@ final class SystemStats {
         return best
     }
 }
+

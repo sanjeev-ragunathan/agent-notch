@@ -331,6 +331,8 @@ struct BarItemView: View {
             labelled("cpu", store.cpu.map { "\(Int($0))%" } ?? "–")
         case .gpu:
             labelled("gpu", store.gpu.map { "\(Int($0))%" } ?? "–")
+        case .ram:
+            labelled("ram", store.ram.map { "\(Int($0))%" } ?? "–")
         case .beads:
             Beads(sessions: store.visibleSessions)
         }

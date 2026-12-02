@@ -4,7 +4,7 @@ import ServiceManagement
 
 /// Pieces that can sit left or right of the camera.
 enum BarItem: String, CaseIterable, Identifiable, Codable {
-    case mascot, run, wait, subs, attn, tokens, today, h5, wk, cpu, gpu, beads
+    case mascot, run, wait, subs, attn, tokens, today, h5, wk, cpu, gpu, ram, beads
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -19,6 +19,7 @@ enum BarItem: String, CaseIterable, Identifiable, Codable {
         case .wk: return "Weekly used"
         case .cpu: return "CPU"
         case .gpu: return "GPU"
+        case .ram: return "RAM"
         case .beads: return "Beads (one per session)"
         }
     }

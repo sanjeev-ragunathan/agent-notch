@@ -63,7 +63,7 @@ When a session finishes or needs you, the bar grows a line to say which one. Cli
 
 Sessions appear by their **Claude Code name** (for example "Fix login tests"), not just their folder, so two sessions in one repo are easy to tell apart. Clicking a session takes you to the exact Terminal or iTerm tab, the right VS Code or Cursor window, or the exact session in the Claude desktop app.
 
-At the bottom of the panel are **5-hour and weekly usage**, **CPU** and **GPU**, each shown as percent used, with reset times.
+At the bottom of the panel are **5-hour and weekly usage**, **CPU**, **GPU** and **RAM**, each shown as percent used, with reset times.
 
 ### Make it yours
 

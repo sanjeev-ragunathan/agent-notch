@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Any edge:** Settings → General → Position puts OpenNotch on the bottom, left or right edge (top stays around the notch). Same shape turned to face the edge, sitting right on it; on the sides the pieces stack and the note and panel slide out sideways.
+- **RAM used** in the panel and as a bar piece, like CPU and GPU. Shown as percent used, the same "Memory Used" as Activity Monitor. `--stats` prints CPU, GPU and RAM.
 
 ## 0.2.0 (2026-12-01)
 

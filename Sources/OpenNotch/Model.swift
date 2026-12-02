@@ -102,6 +102,8 @@ struct Session: Identifiable, Equatable {
 }
 
 enum Fmt {
+    /// "8 GB", "24 GB"
+    static func memory(_ bytes: UInt64) -> String { "\(Int((Double(bytes) / 1_073_741_824).rounded())) GB" }
     static func tokens(_ n: Int) -> String {
         let d = Double(n)
         if d >= 1e9 { return String(format: "%.1fB", d / 1e9) }

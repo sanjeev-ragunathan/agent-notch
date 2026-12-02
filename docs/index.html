@@ -154,7 +154,7 @@ section h2{font-size:32px}
 .gbtn{all:unset;cursor:pointer;font:500 12px var(--f-ui);padding:5px 10px;border-radius:99px;color:var(--g-sub);white-space:nowrap}
 .gbtn:hover{background:var(--g-hover);color:var(--g-fg)}
 .empty{padding:11px 14px;border-radius:14px;background:var(--g-cell);font-size:13px;color:var(--g-sub)}
-.ustrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:center;margin-top:12px;padding:10px 4px 0;border-top:1px solid var(--g-line);font-size:12px}
+.ustrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:center;margin-top:12px;padding:10px 4px 0;border-top:1px solid var(--g-line);font-size:12px}
 .ustrip > span{display:flex;flex-direction:column;gap:1px;min-width:0}
 .ustrip .num{font-size:13px}
 .mbar{display:block;height:3px;border-radius:3px;background:color-mix(in srgb,var(--g-fg) 14%,transparent);overflow:hidden;margin-top:3px}
@@ -499,7 +499,7 @@ footer{padding-block:36px 56px;color:var(--muted);font-size:13px}
               <div class="grp">
                 <div class="r"><span>Layout</span><div class="mseg wide" style="max-width:62%"><button id="w-vs" data-set="inbox" data-v="stack">Stack + Focus</button><button id="w-vc" data-set="inbox" data-v="compact">Compact</button></div></div>
                 <div class="r"><span>Summary at the top<small>Mascot and "10 sessions working". The bar already says this.</small></span><button class="tg" id="tg-h" data-flip="header" aria-label="Summary at the top"></button></div>
-                <div class="r"><span>Limits and CPU / GPU at the bottom</span><button class="tg" id="tg-u" data-flip="usage" aria-label="Limits and CPU / GPU at the bottom"></button></div>
+                <div class="r"><span>Limits and CPU / GPU / RAM at the bottom</span><button class="tg" id="tg-u" data-flip="usage" aria-label="Limits and CPU / GPU / RAM at the bottom"></button></div>
                 <div class="r"><span>Hide sessions idle for over</span><select class="popup" id="sel-idle" data-sel="hideIdle"><option value="30">30 min</option><option value="120">2 h</option><option value="0">Never</option></select></div>
               </div>
               <div class="grp">
@@ -661,7 +661,7 @@ const nm=s=>s.title||s.proj;
 const SHORT=s=>s.state==="waiting"?({done:"done",permission:"permission",question:"question"}[s.kind]):s.state==="idle"?"idle":s.acts[s.ai%s.acts.length];
 const actText=s=>s.state==="idle"?"idle":s.acts[s.ai%s.acts.length];
 const MODES={working:i=>i<10?"working":"waiting",waiting:i=>i<10?"idle":"waiting",idle:()=>"idle"};
-const M={today:1243870,alltime:21604000000,h5:37.6,wk:28.8,cpu:26,gpu:9};
+const M={today:1243870,alltime:21604000000,h5:37.6,wk:28.8,cpu:26,gpu:9,ram:62};
 const C={doneClear:"0",mode:"working",inbox:"stack",glass:"smoke",openOn:"click",hideIdle:"0",header:"off",usage:"on",attnMode:"note",
   left:["run","wait","subs","mascot"],right:["attn","tokens"],fanned:false,focus:null};
 let S=[],t=0,doneUntil=-1,isOpen=true,attIdx=0,noteNext=20,noteHide=-1,noteIdx=0;
@@ -676,7 +676,7 @@ const waitWord=s=>s.kind==="permission"?"needs permission":s.kind==="question"?"
 
 /* ================= bar ================= */
 const mini=(k,color)=>`<svg class="mr" viewBox="0 0 12 12"><circle class="t" cx="6" cy="6" r="4.6"/><circle class="f" data-ring="${k}" cx="6" cy="6" r="4.6" pathLength="100" style="stroke:${color}"/></svg>`;
-const LABEL={mascot:"Mascot",run:"Running",wait:"Waiting",subs:"Subagents",attn:"Who needs you",beads:"Beads (one per session)",tokens:"Tokens all-time",today:"Tokens today",h5:"5-hour used",wk:"Weekly used",cpu:"CPU",gpu:"GPU"};
+const LABEL={mascot:"Mascot",run:"Running",wait:"Waiting",subs:"Subagents",attn:"Who needs you",beads:"Beads (one per session)",tokens:"Tokens all-time",today:"Tokens today",h5:"5-hour used",wk:"Weekly used",cpu:"CPU",gpu:"GPU",ram:"RAM"};
 const PRESETS={def:{left:["run","wait","subs","mascot"],right:["attn","tokens"]},beads:{left:["mascot"],right:["beads","attn"]},mini:{left:["mascot"],right:["run","wait","attn"]}};
 function attnSeg(open){
   if(open||C.attnMode==="note"||C.attnMode==="off")return "";
@@ -697,7 +697,8 @@ const ITEM={
   h5:()=>`<span class="ex">${mini("h5","#FF9A3D")}<span class="exl">5h</span><span data-k="h5"></span></span>`,
   wk:()=>`<span class="ex">${mini("wk","#7FB8FF")}<span class="exl">wk</span><span data-k="wk"></span></span>`,
   cpu:()=>`<span class="ex"><span class="exl">cpu</span><span data-k="cpu"></span></span>`,
-  gpu:()=>`<span class="ex"><span class="exl">gpu</span><span data-k="gpu"></span></span>`
+  gpu:()=>`<span class="ex"><span class="exl">gpu</span><span data-k="gpu"></span></span>`,
+  ram:()=>`<span class="ex"><span class="exl">ram</span><span data-k="ram"></span></span>`
 };
 function wings(isl){
   const open=isl.classList.contains("open"),p=isl.dataset.style==="live"?C:PRESETS[isl.dataset.style];
@@ -713,8 +714,8 @@ function visible(){
 }
 const hdr=()=>C.header==="on"?`<div class="hrow"><span class="px" style="width:36px;height:32px"></span><div><div class="p-t" data-k="headline"></div><div class="p-s" data-k="subline"></div></div></div>`:"";
 const meter=(k,label,color,sub)=>`<span><span class="lb">${label}</span><span class="num" data-k="${k}"></span><span class="mbar"><i data-bar="${k}" style="background:${color}"></i></span><span class="rs">${sub}</span></span>`;
-const ustrip=()=>C.usage!=="on"?"":`<div class="ustrip">${meter("h5","5-hour used","#FF9A3D","resets 8:30 PM")}${meter("wk","Weekly used","#7FB8FF","resets Thu 6:30 PM")}${meter("cpu","CPU used","#3FD07A","all apps")}${meter("gpu","GPU used","#C49BFF","all apps")}</div><div class="srcline">Limits from status line, updated 1m ago</div>`;
-const uline=()=>C.usage!=="on"?"":`<div class="uline">5h used <b data-k="h5"></b> · week <b data-k="wk"></b> · cpu <b data-k="cpu"></b> · gpu <b data-k="gpu"></b></div>`;
+const ustrip=()=>C.usage!=="on"?"":`<div class="ustrip">${meter("h5","5-hour used","#FF9A3D","resets 8:30 PM")}${meter("wk","Weekly used","#7FB8FF","resets Thu 6:30 PM")}${meter("cpu","CPU used","#3FD07A","all apps")}${meter("gpu","GPU used","#C49BFF","all apps")}${meter("ram","RAM used","#5AC8C8","16 GB")}</div><div class="srcline">Limits from status line, updated 1m ago</div>`;
+const uline=()=>C.usage!=="on"?"":`<div class="uline">5h used <b data-k="h5"></b> · week <b data-k="wk"></b> · cpu <b data-k="cpu"></b> · gpu <b data-k="gpu"></b> · ram <b data-k="ram"></b></div>`;
 const op=s=>`data-i="${s.i}" data-open-i="${s.i}" role="button" tabindex="0"`;
 const groupsOf=v=>({w:v.filter(s=>s.state==="waiting"),r:v.filter(s=>s.state==="working"),i:v.filter(s=>s.state==="idle")});
 function focusCard(s,others){
@@ -790,9 +791,9 @@ function renderMeaning(){
 function headline(){const w=count("working"),a=count("waiting");return w?`${w} session${w>1?"s":""} working`:a?`${a} waiting for you`:"All quiet"}
 function subline(){const w=count("working"),a=count("waiting"),n=subsN(),p=[];if(w&&a)p.push(`${a} waiting for you`);if(n)p.push(`${n} subagents running`);if(!w&&!a)p.push(`${S.length} sessions idle`);p.push(`${fmt(M.alltime)} tokens all-time`);return p.join(" · ")}
 function paint(){
-  const V={today:fmt(M.today),alltime:fmt(M.alltime),h5:Math.round(M.h5)+"%",wk:Math.round(M.wk)+"%",cpu:Math.round(M.cpu)+"%",gpu:Math.round(M.gpu)+"%",headline:headline(),subline:subline()};
+  const V={today:fmt(M.today),alltime:fmt(M.alltime),h5:Math.round(M.h5)+"%",wk:Math.round(M.wk)+"%",cpu:Math.round(M.cpu)+"%",gpu:Math.round(M.gpu)+"%",ram:Math.round(M.ram)+"%",headline:headline(),subline:subline()};
   document.querySelectorAll("[data-k]").forEach(el=>{const k=el.dataset.k;if(k in V&&el.textContent!==V[k])el.textContent=V[k]});
-  const P={h5:M.h5,wk:M.wk,cpu:M.cpu,gpu:M.gpu};
+  const P={h5:M.h5,wk:M.wk,cpu:M.cpu,gpu:M.gpu,ram:M.ram};
   document.querySelectorAll("[data-ring]").forEach(el=>el.style.strokeDashoffset=String(100-P[el.dataset.ring]));
   document.querySelectorAll("[data-bar]").forEach(el=>el.style.width=P[el.dataset.bar]+"%");
   const nt=Date.now();
@@ -825,7 +826,7 @@ function tick(){
   let d=0;S.forEach(s=>{if(s.state==="working"){const x=Math.round(rnd(200,1800));s.tok+=x;d+=x}});
   M.today+=d;M.alltime+=d*40;M.h5=Math.min(100,M.h5+d/90000);M.wk=Math.min(100,M.wk+d/600000);
   const w=count("working"),cT=w?18+w*3.5:4,gT=w?6+w:1.5;
-  M.cpu=Math.min(96,Math.max(1,M.cpu+(cT-M.cpu)*.35+rnd(-5,5)));M.gpu=Math.min(90,Math.max(.5,M.gpu+(gT-M.gpu)*.35+rnd(-2,2)));
+  M.cpu=Math.min(96,Math.max(1,M.cpu+(cT-M.cpu)*.35+rnd(-5,5)));M.gpu=Math.min(90,Math.max(.5,M.gpu+(gT-M.gpu)*.35+rnd(-2,2)));M.ram=Math.min(80,Math.max(55,M.ram+rnd(-1,1)));
   // live status: a few working sessions move on to their next action
   S.filter(s=>s.state==="working").forEach(s=>{if(Math.random()<.3){s.ai++;document.querySelectorAll(`[data-act="${s.i}"]`).forEach(el=>{el.textContent=SHORT(s);el.title=actText(s);el.classList.remove("fresh");void el.offsetWidth;el.classList.add("fresh")})}});
   paint();

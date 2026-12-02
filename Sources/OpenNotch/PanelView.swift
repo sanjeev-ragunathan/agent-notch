@@ -349,6 +349,7 @@ struct UsageStrip: View {
                 meter("Weekly used", store.limits.weekly.map { Double($0.used) }, Palette.wk, sub: store.limits.weekly?.resetText)
                 meter("CPU used", store.cpu, Palette.run, sub: "all apps")
                 meter("GPU used", store.gpu, Color(hex: 0xC49BFF), sub: "all apps")
+                meter("RAM used", store.ram, Color(hex: 0x5AC8C8), sub: Fmt.memory(ProcessInfo.processInfo.physicalMemory))
             }
             .padding(.horizontal, 4).padding(.top, 4)
             Text(sourceLine).font(.system(size: 10)).foregroundStyle(g.sub).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
@@ -374,7 +375,7 @@ struct UsageStrip: View {
                 }
             }.frame(height: 3)
             if let sub, !sub.isEmpty {
-                Text(sub).font(.system(size: 10)).foregroundStyle(g.sub).lineLimit(1)
+                Text(sub).font(.system(size: 10)).foregroundStyle(g.sub).lineLimit(1).minimumScaleFactor(0.8)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -392,6 +393,7 @@ struct UsageLine: View {
                 Text("·"); part("week", store.limits.weekly.map { "\($0.used)%" })
                 Text("·"); part("cpu", store.cpu.map { "\(Int($0))%" })
                 Text("·"); part("gpu", store.gpu.map { "\(Int($0))%" })
+                Text("·"); part("ram", store.ram.map { "\(Int($0))%" })
                 Spacer()
             }
             .font(.system(size: 11, design: .rounded)).foregroundStyle(g.sub)
