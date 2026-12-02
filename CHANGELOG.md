@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Needs you looks like a stack again:** the cards waiting behind the front one are as tall as it and peek out below, so the stack shows whatever the card's height.
 - **5-hour and weekly limits stay fresh from any app** ([#12](https://github.com/sanjeev-ragunathan/opennotch/issues/12)): a few seconds after any Claude Code session replies, in the terminal, the desktop app or an editor, OpenNotch runs Claude Code's own `/usage` in the background (no tokens, nothing saved to your history, at most once a minute) and shows the result. Also when you open the panel and every 5 minutes during long turns. Settings → Panel → Refresh limits after each reply turns it off. A new terminal session also no longer wipes the last numbers before its first reply.
 - **Choose your meters:** Settings → Panel → Meters at the bottom has a switch each for 5-hour, Weekly, CPU, GPU and RAM. The ones you turn off aren't measured either.
 - **Smoother opening and closing on every edge:** the panel and its contents now move as one piece. Opening, the contents come in just after the shape; closing, they shrink back into the bar with the shape and fade just before it, so nothing (like the orange Needs you cards) lingers.

@@ -138,12 +138,16 @@ struct StackFocusView: View {
                 } else if store.fanned {
                     VStack(spacing: 6) { ForEach(waiting) { card($0) } }
                 } else {
-                    ZStack(alignment: .top) {
-                        if waiting.count > 2 { ghost.padding(.horizontal, 19).offset(y: 11) }
-                        if waiting.count > 1 { ghost.padding(.horizontal, 9).offset(y: 6) }
-                        card(waiting[0])
-                    }
-                    .padding(.bottom, waiting.count > 1 ? 12 : 0)
+                    // The cards behind are as tall as the front one and peek out below it,
+                    // so it reads as a stack whatever the front card's height.
+                    card(waiting[0])
+                        .background(alignment: .top) {
+                            ZStack(alignment: .top) {
+                                if waiting.count > 2 { ghost(0.06).padding(.horizontal, 20).offset(y: 12) }
+                                if waiting.count > 1 { ghost(0.09).padding(.horizontal, 10).offset(y: 6) }
+                            }
+                        }
+                        .padding(.bottom, waiting.count > 2 ? 12 : (waiting.count > 1 ? 6 : 0))
                 }
             }
 
@@ -172,8 +176,11 @@ struct StackFocusView: View {
             .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(g.sub)
     }
 
-    private var ghost: some View {
-        RoundedRectangle(cornerRadius: 14).fill(Palette.wait.opacity(0.09)).frame(height: 44)
+    /// A card waiting behind the front one: solid like it, with a fainter tint.
+    private func ghost(_ tint: Double) -> some View {
+        RoundedRectangle(cornerRadius: 16).fill(Palette.wait.opacity(tint))
+            .background(RoundedRectangle(cornerRadius: 16).fill(g.dark ? Color(hex: 0x111113) : Color(hex: 0xF4F1EC)))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Palette.wait.opacity(0.14)))
     }
 
     private func card(_ s: Session) -> some View {
