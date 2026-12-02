@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **Choose your meters:** Settings → Panel → Meters at the bottom has a switch each for 5-hour, Weekly, CPU, GPU and RAM. The ones you turn off aren't measured either.
-- **Smoother closing on every edge:** the panel's contents fade out first and stay where they are, then the shape closes around them, instead of the shape shrinking while the contents were still showing.
+- **Smoother closing on every edge:** the panel's contents now shrink back into the bar together with the black shape, on the same curve, fading as they go, so it folds away as one piece (before, the shape shrank first and the contents vanished late).
 
 ## Unreleased
 

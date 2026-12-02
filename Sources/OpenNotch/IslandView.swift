@@ -38,9 +38,13 @@ struct NotchGeometry: Equatable {
 }
 
 
+/// How the shape closes; the contents use the same curve so they fold away with it.
+let closeCurve: Animation = .smooth(duration: 0.34)
+
 extension AnyTransition {
-    /// Panel and note content: appear only once the black shape has mostly grown
-    /// (a short fade and a 6 pt drop), and disappear quickly before it shrinks back.
+    /// Panel and note content: appear once the black shape has mostly grown (a short fade and
+    /// a 6 pt drop). On the way out they shrink back into the bar together with the shape, on
+    /// the same curve, fading as they go, so the whole thing folds away as one piece.
     static var contentReveal: AnyTransition { contentReveal(from: .top) }
 
     /// The same reveal, sliding out from whichever edge the island hugs.
@@ -53,11 +57,20 @@ extension AnyTransition {
             case .right: return CGSize(width: d, height: 0)
             }
         }
+        let toward: UnitPoint
+        switch edge {
+        case .top: toward = .top
+        case .bottom: toward = .bottom
+        case .left: toward = .leading
+        case .right: toward = .trailing
+        }
         return .asymmetric(
             insertion: .opacity.combined(with: .offset(off(6)))
                 .animation(.easeOut(duration: 0.22).delay(0.16)),
-            // Out first and fast, so it's gone before the shape starts closing around it.
-            removal: .opacity.combined(with: .offset(off(4))).animation(.easeOut(duration: 0.1))
+            // Scale toward the edge on the shape's own curve; the fade is a little quicker
+            // so nothing shows outside the shape as it narrows.
+            removal: AnyTransition.scale(scale: 0.35, anchor: toward).animation(closeCurve)
+                .combined(with: AnyTransition.opacity.animation(.easeOut(duration: 0.24)))
         )
     }
 }
@@ -241,9 +254,9 @@ struct IslandView: View {
                     .layoutValue(key: RoleKey.self, value: .panel)
             }
         }
-        // Opening: a lively spring. Closing: the content fades first (0.1 s), then the shape
-        // follows with a calm ease and no bounce, so it settles back into the bar.
-        .animation(open ? .spring(response: 0.45, dampingFraction: 0.86) : .smooth(duration: 0.34).delay(0.08), value: open)
+        // Opening: a lively spring. Closing: a calm ease with no bounce; the contents shrink
+        // into the bar along with it.
+        .animation(open ? .spring(response: 0.45, dampingFraction: 0.86) : closeCurve, value: open)
         .animation(note != nil ? .spring(response: 0.45, dampingFraction: 0.86) : .smooth(duration: 0.3), value: note?.id)
         .animation(.spring(response: 0.4, dampingFraction: 0.9), value: settings.left)
         .animation(.spring(response: 0.4, dampingFraction: 0.9), value: settings.right)
@@ -277,7 +290,7 @@ struct IslandView: View {
         }
         // Black leaves quickly as it opens, and comes back only as it's nearly closed, so you
         // never see a big black block grow or shrink.
-        .animation(open ? .easeOut(duration: 0.18) : .easeIn(duration: 0.3).delay(0.08), value: open)
+        .animation(open ? .easeOut(duration: 0.18) : .easeIn(duration: 0.3), value: open)
         .overlay(alignment: fadeAlignment) {
             // The edge it hugs stays black, so the open panel grows out of the bar (and the notch).
             LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: fadeStart, endPoint: fadeEnd)
