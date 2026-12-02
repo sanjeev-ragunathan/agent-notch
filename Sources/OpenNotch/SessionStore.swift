@@ -61,7 +61,8 @@ final class SessionStore: ObservableObject {
         if isOpen || tickCount % 30 == 0 { now = date }
         if tickCount % 2 == 0 {
             refreshRegistry()
-            let showsLoad = isOpen || [settings.left, settings.right].joined().contains { $0 == .cpu || $0 == .gpu || $0 == .ram }
+            let loadItems: Set<BarItem> = [.cpu, .gpu, .ram]
+            let showsLoad = isOpen || (settings.left + settings.right).contains { loadItems.contains($0) }
             if showsLoad {
                 if let c = stats.cpuPercent(), Int(c) != cpu.map(Int.init) { cpu = c }
                 if let g = stats.gpuPercent(), Int(g) != gpu.map(Int.init) { gpu = g }
