@@ -250,6 +250,10 @@ struct IslandView: View {
                     .onTapGesture {} // empty panel space shouldn't close it
                     .padding(geo.edge == .bottom ? .bottom : .top, geo.edge.vertical ? 10 : 0)
                     .padding(geo.edge == .bottom ? .top : .bottom, geo.edge == .bottom ? 8 : 0)
+                    // Fade the panel as one picture. Otherwise each layer fades on its own and
+                    // stacked ones (the Needs you cards: solid base, tint, ghost cards behind)
+                    // add up, so they show up early and linger after the rest has gone.
+                    .compositingGroup()
                     .transition(.contentReveal(from: geo.edge))
                     .layoutValue(key: RoleKey.self, value: .panel)
             }
