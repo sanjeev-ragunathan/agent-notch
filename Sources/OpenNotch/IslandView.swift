@@ -65,12 +65,13 @@ extension AnyTransition {
         case .right: toward = .trailing
         }
         return .asymmetric(
+            // A touch behind the shape on the way in, a touch ahead of it on the way out.
             insertion: .opacity.combined(with: .offset(off(6)))
-                .animation(.easeOut(duration: 0.22).delay(0.16)),
+                .animation(.easeOut(duration: 0.26).delay(0.2)),
             // Scale toward the edge on the shape's own curve; the fade is a little quicker
             // so nothing shows outside the shape as it narrows.
             removal: AnyTransition.scale(scale: 0.35, anchor: toward).animation(closeCurve)
-                .combined(with: AnyTransition.opacity.animation(.easeOut(duration: 0.24)))
+                .combined(with: AnyTransition.opacity.animation(.easeOut(duration: 0.18)))
         )
     }
 }
