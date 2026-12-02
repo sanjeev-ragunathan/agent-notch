@@ -21,8 +21,8 @@ enum Paths {
     static let pidFile = appDir.appendingPathComponent("app.pid")
     static let statusLineSnapshot = appDir.appendingPathComponent("statusline.json")
     static let statusLineOriginal = appDir.appendingPathComponent("statusline-original")
-    /// Present when OpenNotch added `refreshInterval` to the status line (removed on uninstall).
-    static let statusRefreshOurs = appDir.appendingPathComponent("statusline-refresh-added")
+    /// Latest numbers from running Claude Code's `/usage` in the background (UsageProbe).
+    static let usageSnapshot = appDir.appendingPathComponent("usage.json")
     static let hookScript = bin.appendingPathComponent("opennotch-hook")
     static let statusLineScript = bin.appendingPathComponent("opennotch-statusline")
 

@@ -8,9 +8,6 @@ enum Installer {
                          "Stop", "SubagentStart", "SubagentStop", "SessionEnd"]
     static let marker = "opennotch-hook"
     static let statusMarker = "opennotch-statusline"
-    /// Seconds between status line runs while a terminal session sits idle, so the 5-hour and
-    /// weekly numbers keep up between replies (Claude Code's documented `refreshInterval`).
-    static let statusRefresh = 60
     /// Entries written before the rename (Agent Notch, up to 0.1.3). Treated as ours.
     static let legacyMarkers = ["agent-notch-hook"]
     static let legacyStatusMarker = "agent-notch-statusline"
@@ -111,28 +108,6 @@ enum Installer {
 
     static func quoted(_ path: String) -> String { "\"\(path)\"" }
 
-    /// Gives our status line a `refreshInterval` if it has none, and notes that we added it
-    /// (so uninstall takes it off again, leaving the user's own status line as it was).
-    private static func addRefreshInterval(_ s: inout [String: Any]) {
-        guard var sl = s["statusLine"] as? [String: Any],
-              (sl["command"] as? String)?.contains(statusMarker) == true,
-              sl["refreshInterval"] == nil else { return }
-        sl["refreshInterval"] = statusRefresh
-        s["statusLine"] = sl
-        try? FileManager.default.createDirectory(at: Paths.appDir, withIntermediateDirectories: true)
-        try? Data().write(to: Paths.statusRefreshOurs)
-    }
-
-    /// Installs from before the refresh interval existed: add it on launch (backed up first).
-    static func upgradeStatusLine() {
-        guard var s = try? read() else { return }
-        let before = s["statusLine"] as? [String: Any]
-        addRefreshInterval(&s)
-        guard (s["statusLine"] as? [String: Any])?["refreshInterval"] != nil, before?["refreshInterval"] == nil else { return }
-        _ = try? backup()
-        try? write(s)
-    }
-
     /// Copies the two helper scripts bundled inside the app to ~/.opennotch/bin, so the
     /// downloaded app works without running setup.sh. Refreshed on every launch.
     static func installHelpers() {
@@ -186,7 +161,6 @@ enum Installer {
             sl["command"] = quoted(Paths.statusLineScript.path)
             s["statusLine"] = sl
         }
-        addRefreshInterval(&s)
         try write(s)
         var lines = [added.isEmpty ? "Hooks were already installed." : "Added hooks: \(added.joined(separator: ", "))."]
         lines.append("Claude Code \(statusNote).")
@@ -212,7 +186,6 @@ enum Installer {
         if let sl = s["statusLine"] as? [String: Any], (sl["command"] as? String)?.contains(statusMarker) == true {
             if let orig = try? String(contentsOf: Paths.statusLineOriginal, encoding: .utf8), !orig.isEmpty {
                 var restored = sl
-                if FileManager.default.fileExists(atPath: Paths.statusRefreshOurs.path) { restored["refreshInterval"] = nil }
                 restored["command"] = orig
                 s["statusLine"] = restored
                 statusNote = "Your original status line is restored."
@@ -221,7 +194,6 @@ enum Installer {
                 statusNote = "Removed the OpenNotch status line."
             }
             try? FileManager.default.removeItem(at: Paths.statusLineOriginal)
-            try? FileManager.default.removeItem(at: Paths.statusRefreshOurs)
         }
         try write(s)
         var lines = ["Removed \(removed) OpenNotch hook entr\(removed == 1 ? "y" : "ies").", statusNote]

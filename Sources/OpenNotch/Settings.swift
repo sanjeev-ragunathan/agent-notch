@@ -60,6 +60,8 @@ final class AppSettings: ObservableObject {
     @Published var showHeader: Bool { didSet { save("showHeader", showHeader) } }
     /// Which usage meters show at the bottom of the panel (in this order).
     @Published var meters: [Meter] { didSet { save("meters", meters.map(\.rawValue).joined(separator: ",")) } }
+    /// Run Claude Code's `/usage` in the background after replies, for fresh limits everywhere.
+    @Published var freshLimits: Bool { didSet { save("freshLimits", freshLimits) } }
     /// Minutes; 0 = never hide idle sessions.
     @Published var hideIdleAfter: Int { didSet { save("hideIdleAfter", hideIdleAfter) } }
     @Published var newTokensOnly: Bool { didSet { save("newTokensOnly", newTokensOnly) } }
@@ -95,6 +97,7 @@ final class AppSettings: ObservableObject {
             // Before per-meter switches there was one switch for the whole row.
             meters = (d.object(forKey: "showUsage") as? Bool ?? true) ? Meter.allCases : []
         }
+        freshLimits = d.object(forKey: "freshLimits") as? Bool ?? true
         hideIdleAfter = d.object(forKey: "hideIdleAfter") as? Int ?? 0
         newTokensOnly = d.object(forKey: "newTokensOnly") as? Bool ?? false
         sound = d.object(forKey: "sound") as? Bool ?? false

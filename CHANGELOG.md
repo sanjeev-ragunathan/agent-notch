@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **5-hour and weekly limits stay fresh** ([#12](https://github.com/sanjeev-ragunathan/opennotch/issues/12)): a new terminal session no longer wipes the last numbers before its first reply, and the status line now also refreshes every minute while a terminal session sits idle. When the numbers are over 30 minutes old, the panel says they refresh from a terminal session (the desktop app and editors don't run status lines).
+- **5-hour and weekly limits stay fresh from any app** ([#12](https://github.com/sanjeev-ragunathan/opennotch/issues/12)): a few seconds after any Claude Code session replies, in the terminal, the desktop app or an editor, OpenNotch runs Claude Code's own `/usage` in the background (no tokens, nothing saved to your history, at most once a minute) and shows the result. Also when you open the panel and every 5 minutes during long turns. Settings → Panel → Refresh limits after each reply turns it off. A new terminal session also no longer wipes the last numbers before its first reply.
 - **Choose your meters:** Settings → Panel → Meters at the bottom has a switch each for 5-hour, Weekly, CPU, GPU and RAM. The ones you turn off aren't measured either.
 - **Smoother opening and closing on every edge:** the panel and its contents now move as one piece. Opening, the contents come in just after the shape; closing, they shrink back into the bar with the shape and fade just before it, so nothing (like the orange Needs you cards) lingers.
 - **Drag it anywhere along its edge.** Grab the bar and move it; each edge and display remembers its spot. On top, drop it over the notch to snap back around the camera, or anywhere else to stand on its own. Settings → General → Reset position puts it back.
