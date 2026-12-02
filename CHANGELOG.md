@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Drag it anywhere along its edge.** Grab the bar and move it; each edge and display remembers its spot. On top, drop it over the notch to snap back around the camera, or anywhere else to stand on its own. Settings → General → Reset position puts it back.
+- **Smoother opening on every edge:** the edge it hugs stays black as the panel grows out of it, and the black fades away quickly opening and comes back only at the end of closing.
+
 ## 0.2.1 (2026-12-02)
 
 - **Any edge:** Settings → General → Position puts OpenNotch on the bottom, left or right edge (top stays around the notch). Same shape turned to face the edge, sitting right on it; on the sides the pieces stack and the note and panel slide out sideways.

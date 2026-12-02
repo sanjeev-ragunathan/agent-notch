@@ -64,6 +64,8 @@ final class AppSettings: ObservableObject {
     @Published var doneClearsAfter: Int { didSet { save("doneClearsAfter", doneClearsAfter) } }
     /// Opt-in: once a day, ask GitHub whether a newer release exists. Off by default.
     @Published var checkUpdates: Bool { didSet { save("checkUpdates", checkUpdates) } }
+    /// Bumped by "Reset position" so the window can move back to the default spot.
+    @Published private(set) var placementResets = 0
 
     private init() {
         let d = UserDefaults.standard
@@ -91,6 +93,23 @@ final class AppSettings: ObservableObject {
     }
 
     private func save(_ key: String, _ value: Any) { d.set(value, forKey: key) }
+
+    // MARK: Dragged positions, one per edge and display (a fraction along the edge)
+    private func placementKey(_ edge: DockEdge, _ display: String) -> String { "\(edge.rawValue)@\(display)" }
+    func savedPlacement(_ edge: DockEdge, display: String) -> Double? {
+        (d.dictionary(forKey: "placements") as? [String: Double])?[placementKey(edge, display)]
+    }
+    func savePlacement(_ value: Double?, edge: DockEdge, display: String) {
+        var all = d.dictionary(forKey: "placements") as? [String: Double] ?? [:]
+        all[placementKey(edge, display)] = value
+        d.set(all, forKey: "placements")
+    }
+    /// Back to the default spot on the current edge, on every display.
+    func resetPlacement() {
+        let all = (d.dictionary(forKey: "placements") as? [String: Double] ?? [:]).filter { !$0.key.hasPrefix("\(position.rawValue)@") }
+        d.set(all, forKey: "placements")
+        placementResets += 1
+    }
 
     var unusedItems: [BarItem] { BarItem.allCases.filter { !left.contains($0) && !right.contains($0) } }
 

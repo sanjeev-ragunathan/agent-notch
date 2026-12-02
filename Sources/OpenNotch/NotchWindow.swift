@@ -17,6 +17,7 @@ final class NotchWindowController {
     private let store: SessionStore
     private let settings: AppSettings
     private var panel: NotchPanel?
+    private var placement: Placement?
     private var islandRect: CGRect = .zero // in the panel's SwiftUI (top-left) coordinates
     private var monitors: [Any] = []
     private var hoverWork: DispatchWorkItem?
@@ -39,26 +40,41 @@ final class NotchWindowController {
         guard let screen = targetScreen() else { return }
         let edge = settings.position
         let geo = NotchGeometry.of(screen, noNotch: settings.noNotchStyle, edge: edge)
-        let centerX: CGFloat = {
-            if geo.hasNotch, let l = screen.auxiliaryTopLeftArea {
-                // auxiliary areas are relative to the screen; the panel frame is global
-                let isGlobal = screen.frame.contains(CGPoint(x: l.midX, y: l.midY))
-                let x = isGlobal ? l.maxX : screen.frame.minX + l.maxX
-                return x + geo.notchWidth / 2
-            }
-            return screen.frame.midX
-        }()
+        // The window runs the whole length of the edge, so the bar can be dragged anywhere on it.
         // Bottom sits on the screen's very bottom edge, like the notch on the top edge (it shows
         // above the Dock if the Dock is there). The sides stay clear of a side Dock (visibleFrame).
         let vis = screen.visibleFrame
-        let size = NSSize(width: self.size.width, height: edge.vertical ? min(self.size.height, vis.height) : self.size.height)
         let frame: NSRect
         switch edge {
-        case .top: frame = NSRect(x: centerX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height)
-        case .bottom: frame = NSRect(x: screen.frame.midX - size.width / 2, y: screen.frame.minY, width: size.width, height: size.height)
-        case .left: frame = NSRect(x: vis.minX, y: vis.midY - size.height / 2, width: size.width, height: size.height)
-        case .right: frame = NSRect(x: vis.maxX - size.width, y: vis.midY - size.height / 2, width: size.width, height: size.height)
+        case .top: frame = NSRect(x: screen.frame.minX, y: screen.frame.maxY - self.size.height, width: screen.frame.width, height: self.size.height)
+        case .bottom: frame = NSRect(x: screen.frame.minX, y: screen.frame.minY, width: screen.frame.width, height: self.size.height)
+        case .left: frame = NSRect(x: vis.minX, y: vis.minY, width: self.size.width, height: vis.height)
+        case .right: frame = NSRect(x: vis.maxX - self.size.width, y: vis.minY, width: self.size.width, height: vis.height)
         }
+        let size = frame.size
+
+        // On a notched top edge the default spot is around the camera; away from it the bar
+        // stands on its own, shaped like the one drawn on Macs without a notch.
+        var notchCenter: CGFloat?
+        var freeGeo = geo
+        if edge == .top, geo.hasNotch, screen.safeAreaInsets.top > 0 {
+            if let l = screen.auxiliaryTopLeftArea {
+                // auxiliary areas are relative to the screen; the panel frame is global
+                let isGlobal = screen.frame.contains(CGPoint(x: l.midX, y: l.midY))
+                notchCenter = (isGlobal ? l.maxX - screen.frame.minX : l.maxX) + geo.notchWidth / 2
+            } else {
+                notchCenter = screen.frame.width / 2
+            }
+            freeGeo = NotchGeometry(hasNotch: true, notchWidth: NotchGeometry.edgeGap, barHeight: geo.barHeight, topOffset: 0, edge: .top)
+        }
+        let display = screen.stableKey
+        let placement = Placement(notchGeo: notchCenter != nil ? geo : nil, notchCenter: notchCenter, freeGeo: freeGeo,
+                                  length: edge.vertical ? size.height : size.width,
+                                  saved: settings.savedPlacement(edge, display: display))
+        placement.onDragEnd = { [weak self] value in
+            self?.settings.savePlacement(value, edge: edge, display: display)
+        }
+        self.placement = placement
 
         let p = NotchPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.isOpaque = false
@@ -72,7 +88,11 @@ final class NotchWindowController {
         p.acceptsMouseMovedEvents = true
 
         let root = VStack(spacing: 0) {
-            IslandView(store: store, settings: settings, geo: geo, onRect: { [weak self] rect in self?.islandRect = rect })
+            IslandView(store: store, settings: settings, placement: placement, onRect: { [weak self] rect in
+                guard let self else { return }
+                self.islandRect = rect
+                if !self.store.isOpen { placement.barLength = edge.vertical ? rect.height : rect.width }
+            })
             Spacer(minLength: 0)
         }
         .frame(width: size.width, height: size.height, alignment: .top)
@@ -111,6 +131,7 @@ final class NotchWindowController {
 
     private func mouseMoved() {
         guard let p = panel else { return }
+        if placement?.dragging == true { hoverWork?.cancel(); return } // a drag in progress keeps the mouse
         let inside = screenRect().contains(NSEvent.mouseLocation)
         if p.ignoresMouseEvents == inside { p.ignoresMouseEvents = !inside }
         guard settings.openOn == .hover else { return }

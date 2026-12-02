@@ -48,6 +48,8 @@ On a Mac without a notch (MacBook Air M1, iMac, an external display), OpenNotch 
 
 Prefer it somewhere else? **Settings → General → Position** puts it on the **bottom**, **left** or **right** edge instead. It keeps the same shape and sits right on that edge of the screen. On the sides, the pieces stack and the panel slides out sideways.
 
+Then **drag the bar** to anywhere along that edge, and it stays there. On the top edge, drag it away from the notch to stand on its own, or drop it over the notch to put it back around the camera. **Reset position** in Settings returns it to the default spot.
+
 ### A tap on the shoulder
 
 <img src="docs/snapshots/bar-note.png" width="640" alt="The bar grows a line to say which session is done">
