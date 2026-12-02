@@ -283,9 +283,12 @@ final class SessionStore: ObservableObject {
     func toggleOpen() { setOpen(!isOpen) }
     /// Limits are on screen (bar or panel) and fresh ones are wanted (Settings).
     var wantsFreshLimits: Bool {
-        let shown = Set(settings.left + settings.right).contains { $0 == .h5 || $0 == .wk }
-            || settings.meters.contains { $0 == .h5 || $0 == .wk }
-        return settings.freshLimits && shown
+        guard settings.freshLimits else { return false }
+        // Split up so CI's compiler can type-check it in time.
+        let bar: Set<BarItem> = Set(settings.left).union(settings.right)
+        if bar.contains(.h5) || bar.contains(.wk) { return true }
+        let meters: [Meter] = settings.meters
+        return meters.contains(.h5) || meters.contains(.wk)
     }
 
     func setOpen(_ open: Bool) {
