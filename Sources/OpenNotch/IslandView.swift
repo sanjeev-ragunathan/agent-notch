@@ -71,7 +71,7 @@ extension AnyTransition {
             // Scale toward the edge on the shape's own curve; the fade is a little quicker
             // so nothing shows outside the shape as it narrows.
             removal: AnyTransition.scale(scale: 0.35, anchor: toward).animation(closeCurve)
-                .combined(with: AnyTransition.opacity.animation(.easeOut(duration: 0.18)))
+                .combined(with: AnyTransition.opacity.animation(.easeOut(duration: 0.12)))
         )
     }
 }
