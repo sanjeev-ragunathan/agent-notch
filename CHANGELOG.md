@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Choose your meters:** Settings → Panel → Meters at the bottom has a switch each for 5-hour, Weekly, CPU, GPU and RAM. The ones you turn off aren't measured either.
+- **Smoother closing on every edge:** the panel's contents fade out first and stay where they are, then the shape closes around them, instead of the shape shrinking while the contents were still showing.
+
+## Unreleased
+
 - **Drag it anywhere along its edge.** Grab the bar and move it; each edge and display remembers its spot. On top, drop it over the notch to snap back around the camera, or anywhere else to stand on its own. Settings → General → Reset position puts it back.
 - **Smoother opening on every edge:** the edge it hugs stays black as the panel grows out of it, and the black fades away quickly opening and comes back only at the end of closing.
 

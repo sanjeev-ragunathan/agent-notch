@@ -237,7 +237,17 @@ private struct PanelPane: View {
                     Text("Summary at the top")
                     Text("Mascot and \"10 sessions working\". The bar already says this.")
                 }
-                Toggle("Limits and CPU / GPU / RAM at the bottom", isOn: $settings.showUsage)
+                LabeledContent {
+                    HStack(spacing: 12) {
+                        ForEach(Meter.allCases) { m in
+                            Toggle(m.label, isOn: Binding(get: { settings.shows(m) }, set: { settings.setMeter(m, $0) }))
+                                .toggleStyle(.checkbox)
+                        }
+                    }
+                } label: {
+                    Text("Meters at the bottom")
+                    Text("Usage limits and how busy your Mac is. Turn them all off to hide the row.")
+                }
                 Picker("Hide sessions idle for over", selection: $settings.hideIdleAfter) {
                     Text("30 min").tag(30)
                     Text("2 h").tag(120)

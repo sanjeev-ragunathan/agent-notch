@@ -154,7 +154,7 @@ section h2{font-size:32px}
 .gbtn{all:unset;cursor:pointer;font:500 12px var(--f-ui);padding:5px 10px;border-radius:99px;color:var(--g-sub);white-space:nowrap}
 .gbtn:hover{background:var(--g-hover);color:var(--g-fg)}
 .empty{padding:11px 14px;border-radius:14px;background:var(--g-cell);font-size:13px;color:var(--g-sub)}
-.ustrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:center;margin-top:12px;padding:10px 4px 0;border-top:1px solid var(--g-line);font-size:12px}
+.ustrip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px;align-items:center;margin-top:12px;padding:10px 4px 0;border-top:1px solid var(--g-line);font-size:12px}
 .ustrip > span{display:flex;flex-direction:column;gap:1px;min-width:0}
 .ustrip .num{font-size:13px}
 .mbar{display:block;height:3px;border-radius:3px;background:color-mix(in srgb,var(--g-fg) 14%,transparent);overflow:hidden;margin-top:3px}
@@ -300,6 +300,11 @@ body[data-glass="clear"] .fcard{background:color-mix(in srgb,var(--wait) 14%,rgb
 .tg::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.35)}
 .tg[aria-pressed="true"]{background:#0A84FF}
 .tg[aria-pressed="true"]::after{transform:translateX(16px)}
+.cks{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:flex-end;max-width:62%}
+.ck{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:12px;color:inherit}
+.ck::before{content:"";width:13px;height:13px;border-radius:4px;background:#4A4A4A;box-sizing:border-box}
+.ck[aria-pressed="true"]::before{background:#0A84FF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/11px no-repeat}
+.ck:focus-visible::before{outline:2px solid #0A84FF;outline-offset:2px}
 .popup{appearance:none;-webkit-appearance:none;background:#4A4A4A url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='10'%3E%3Cpath d='M1 4l3-3 3 3M1 6l3 3 3-3' stroke='%23fff' stroke-width='1.3' fill='none'/%3E%3C/svg%3E") no-repeat right 8px center;color:#fff;border:0;border-radius:6px;padding:3px 26px 3px 10px;font:12.5px -apple-system,system-ui,sans-serif;box-shadow:0 .5px 1px rgba(0,0,0,.4)}
 .kbd{background:#3A3A3A;padding:2px 8px;border-radius:5px;color:#E6E6E6}
 .mbtn{all:unset;cursor:pointer;background:#5A5A5E;color:#fff;padding:3px 12px;border-radius:6px;font-size:12.5px;box-shadow:0 .5px 1px rgba(0,0,0,.4)}
@@ -499,7 +504,7 @@ footer{padding-block:36px 56px;color:var(--muted);font-size:13px}
               <div class="grp">
                 <div class="r"><span>Layout</span><div class="mseg wide" style="max-width:62%"><button id="w-vs" data-set="inbox" data-v="stack">Stack + Focus</button><button id="w-vc" data-set="inbox" data-v="compact">Compact</button></div></div>
                 <div class="r"><span>Summary at the top<small>Mascot and "10 sessions working". The bar already says this.</small></span><button class="tg" id="tg-h" data-flip="header" aria-label="Summary at the top"></button></div>
-                <div class="r"><span>Limits and CPU / GPU / RAM at the bottom</span><button class="tg" id="tg-u" data-flip="usage" aria-label="Limits and CPU / GPU / RAM at the bottom"></button></div>
+                <div class="r"><span>Meters at the bottom<small>Usage limits and how busy your Mac is. Turn them all off to hide the row.</small></span><div class="cks"><button class="ck" data-meter="h5">5-hour</button><button class="ck" data-meter="wk">Weekly</button><button class="ck" data-meter="cpu">CPU</button><button class="ck" data-meter="gpu">GPU</button><button class="ck" data-meter="ram">RAM</button></div></div>
                 <div class="r"><span>Hide sessions idle for over</span><select class="popup" id="sel-idle" data-sel="hideIdle"><option value="30">30 min</option><option value="120">2 h</option><option value="0">Never</option></select></div>
               </div>
               <div class="grp">
@@ -662,7 +667,7 @@ const SHORT=s=>s.state==="waiting"?({done:"done",permission:"permission",questio
 const actText=s=>s.state==="idle"?"idle":s.acts[s.ai%s.acts.length];
 const MODES={working:i=>i<10?"working":"waiting",waiting:i=>i<10?"idle":"waiting",idle:()=>"idle"};
 const M={today:1243870,alltime:21604000000,h5:37.6,wk:28.8,cpu:26,gpu:9,ram:62};
-const C={doneClear:"0",mode:"working",inbox:"stack",glass:"smoke",openOn:"click",hideIdle:"0",header:"off",usage:"on",attnMode:"note",
+const C={doneClear:"0",mode:"working",inbox:"stack",glass:"smoke",openOn:"click",hideIdle:"0",header:"off",meters:["h5","wk","cpu","gpu","ram"],attnMode:"note",
   left:["run","wait","subs","mascot"],right:["attn","tokens"],fanned:false,focus:null};
 let S=[],t=0,doneUntil=-1,isOpen=true,attIdx=0,noteNext=20,noteHide=-1,noteIdx=0;
 function applyMode(){S=BASE.map(b=>{const state=MODES[C.mode](b.i);return Object.assign(b,{state,sinceT:state==="idle"?now-(b.age+30)*60000:state==="waiting"?b.since-6*60000:b.since})})} /* sinceT = time of your last message in that session */
@@ -714,8 +719,10 @@ function visible(){
 }
 const hdr=()=>C.header==="on"?`<div class="hrow"><span class="px" style="width:36px;height:32px"></span><div><div class="p-t" data-k="headline"></div><div class="p-s" data-k="subline"></div></div></div>`:"";
 const meter=(k,label,color,sub)=>`<span><span class="lb">${label}</span><span class="num" data-k="${k}"></span><span class="mbar"><i data-bar="${k}" style="background:${color}"></i></span><span class="rs">${sub}</span></span>`;
-const ustrip=()=>C.usage!=="on"?"":`<div class="ustrip">${meter("h5","5-hour used","#FF9A3D","resets 8:30 PM")}${meter("wk","Weekly used","#7FB8FF","resets Thu 6:30 PM")}${meter("cpu","CPU used","#3FD07A","all apps")}${meter("gpu","GPU used","#C49BFF","all apps")}${meter("ram","RAM used","#5AC8C8","16 GB")}</div><div class="srcline">Limits from status line, updated 1m ago</div>`;
-const uline=()=>C.usage!=="on"?"":`<div class="uline">5h used <b data-k="h5"></b> · week <b data-k="wk"></b> · cpu <b data-k="cpu"></b> · gpu <b data-k="gpu"></b> · ram <b data-k="ram"></b></div>`;
+const METERS={h5:["5-hour used","#FF9A3D","resets 8:30 PM","5h used"],wk:["Weekly used","#7FB8FF","resets Thu 6:30 PM","week"],cpu:["CPU used","#3FD07A","all apps","cpu"],gpu:["GPU used","#C49BFF","all apps","gpu"],ram:["RAM used","#5AC8C8","16 GB","ram"]};
+const shownMeters=()=>Object.keys(METERS).filter(k=>C.meters.includes(k));
+const ustrip=()=>!C.meters.length?"":`<div class="ustrip">${shownMeters().map(k=>meter(k,METERS[k][0],METERS[k][1],METERS[k][2])).join("")}</div>${C.meters.includes("h5")||C.meters.includes("wk")?'<div class="srcline">Limits from status line, updated 1m ago</div>':""}`;
+const uline=()=>!C.meters.length?"":`<div class="uline">${shownMeters().map(k=>`${METERS[k][3]} <b data-k="${k}"></b>`).join(" · ")}</div>`;
 const op=s=>`data-i="${s.i}" data-open-i="${s.i}" role="button" tabindex="0"`;
 const groupsOf=v=>({w:v.filter(s=>s.state==="waiting"),r:v.filter(s=>s.state==="working"),i:v.filter(s=>s.state==="idle")});
 function focusCard(s,others){
@@ -865,6 +872,8 @@ document.getElementById("win").addEventListener("click",e=>{
   const del=e.target.closest("[data-del]"),nav=e.target.closest("[data-pane]"),tg=e.target.closest(".tg");
   if(del){const k=del.dataset.del;C.left=C.left.filter(x=>x!==k);C.right=C.right.filter(x=>x!==k);renderSlots();renderBars();syncButtons()}
   if(nav){document.querySelectorAll("[data-pane]").forEach(n=>n.setAttribute("aria-pressed",String(n===nav)));document.querySelectorAll("[data-pane-body]").forEach(b=>b.hidden=b.dataset.paneBody!==nav.dataset.pane)}
+  const ck=e.target.closest("[data-meter]");
+  if(ck){const k=ck.dataset.meter;set("meters",C.meters.includes(k)?C.meters.filter(x=>x!==k):[...C.meters,k])}
   if(tg){const flip=tg.dataset.flip;if(flip){set(flip,C[flip]==="on"?"off":"on")}else tg.setAttribute("aria-pressed",String(tg.getAttribute("aria-pressed")!=="true"))}
 });
 /* pop-up menus */
@@ -892,6 +901,7 @@ win.addEventListener("dblclick",e=>{const p=e.target.closest("#pool [data-drag]"
 function syncButtons(){
   document.querySelectorAll("[data-set]").forEach(b=>b.setAttribute("aria-pressed",String(C[b.dataset.set]===b.dataset.v)));
   document.querySelectorAll("[data-flip]").forEach(b=>b.setAttribute("aria-pressed",String(C[b.dataset.flip]==="on")));
+  document.querySelectorAll("[data-meter]").forEach(b=>b.setAttribute("aria-pressed",String(C.meters.includes(b.dataset.meter))));
   document.querySelectorAll("[data-sel]").forEach(sel=>{if(sel.value!==C[sel.dataset.sel])sel.value=C[sel.dataset.sel]});
   document.querySelectorAll(".use").forEach(b=>b.textContent=C.inbox===b.dataset.v?"In use":"Use this");
   document.querySelectorAll("[data-preset]").forEach(b=>{const p=PRESETS[b.dataset.preset];b.setAttribute("aria-pressed",String(JSON.stringify(p.left)===JSON.stringify(C.left)&&JSON.stringify(p.right)===JSON.stringify(C.right)))});
@@ -899,7 +909,7 @@ function syncButtons(){
 function set(key,v){
   const prev=C[key];C[key]=v;
   if(key==="mode"){applyMode();if(prev==="working"&&v==="waiting")doneUntil=t+20;C.focus=null;C.fanned=false;noteNext=t+22;renderPanels();renderBars()}
-  if(["inbox","header","usage","hideIdle"].includes(key)){renderPanels();setOpen(true)}
+  if(["inbox","header","meters","hideIdle"].includes(key)){renderPanels();setOpen(true)}
   if(key==="glass"){document.body.dataset.glass=v;setOpen(true)}
   if(key==="attnMode"){renderSlots();renderBars();if(v==="note")noteNext=t+6;else hideNotes()}
   syncButtons();

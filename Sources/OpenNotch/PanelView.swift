@@ -13,8 +13,8 @@ struct PanelView: View {
             case .stack: StackFocusView(store: store, settings: settings, g: g)
             case .compact: CompactView(store: store, settings: settings, g: g)
             }
-            if settings.showUsage {
-                if settings.layout == .stack { UsageStrip(store: store, g: g) } else { UsageLine(store: store, g: g) }
+            if !settings.meters.isEmpty {
+                if settings.layout == .stack { UsageStrip(store: store, meters: settings.meters, g: g) } else { UsageLine(store: store, meters: settings.meters, g: g) }
             }
             HStack {
                 Text(store.scanning ? "Counting tokens…" : (settings.layout == .stack ? "Click a waiting card to focus it" : "Click a session to jump to it"))
@@ -340,19 +340,27 @@ struct CompactView: View {
 
 struct UsageStrip: View {
     @ObservedObject var store: SessionStore
+    var meters: [Meter]
     var g: GlassStyle
     var body: some View {
         VStack(spacing: 6) {
             Rectangle().fill(g.line).frame(height: 1)
             HStack(alignment: .top, spacing: 14) {
-                meter("5-hour used", store.limits.fiveHour.map { Double($0.used) }, Palette.h5, sub: store.limits.fiveHour?.resetText)
-                meter("Weekly used", store.limits.weekly.map { Double($0.used) }, Palette.wk, sub: store.limits.weekly?.resetText)
-                meter("CPU used", store.cpu, Palette.run, sub: "all apps")
-                meter("GPU used", store.gpu, Color(hex: 0xC49BFF), sub: "all apps")
-                meter("RAM used", store.ram, Color(hex: 0x5AC8C8), sub: Fmt.memory(ProcessInfo.processInfo.physicalMemory))
+                ForEach(meters) { m in
+                    switch m {
+                    case .h5: meter("5-hour used", store.limits.fiveHour.map { Double($0.used) }, Palette.h5, sub: store.limits.fiveHour?.resetText)
+                    case .wk: meter("Weekly used", store.limits.weekly.map { Double($0.used) }, Palette.wk, sub: store.limits.weekly?.resetText)
+                    case .cpu: meter("CPU used", store.cpu, Palette.run, sub: "all apps")
+                    case .gpu: meter("GPU used", store.gpu, Color(hex: 0xC49BFF), sub: "all apps")
+                    case .ram: meter("RAM used", store.ram, Color(hex: 0x5AC8C8), sub: Fmt.memory(ProcessInfo.processInfo.physicalMemory))
+                    }
+                }
             }
             .padding(.horizontal, 4).padding(.top, 4)
-            Text(sourceLine).font(.system(size: 10)).foregroundStyle(g.sub).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
+            // Where the limits come from; only when a limit is showing.
+            if meters.contains(.h5) || meters.contains(.wk) {
+                Text(sourceLine).font(.system(size: 10)).foregroundStyle(g.sub).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
+            }
         }
         .padding(.top, 12)
     }
@@ -384,16 +392,22 @@ struct UsageStrip: View {
 
 struct UsageLine: View {
     @ObservedObject var store: SessionStore
+    var meters: [Meter]
     var g: GlassStyle
     var body: some View {
         VStack(spacing: 6) {
             Rectangle().fill(g.line).frame(height: 1)
             HStack(spacing: 6) {
-                part("5h used", store.limits.fiveHour.map { "\($0.used)%" })
-                Text("·"); part("week", store.limits.weekly.map { "\($0.used)%" })
-                Text("·"); part("cpu", store.cpu.map { "\(Int($0))%" })
-                Text("·"); part("gpu", store.gpu.map { "\(Int($0))%" })
-                Text("·"); part("ram", store.ram.map { "\(Int($0))%" })
+                ForEach(Array(meters.enumerated()), id: \.element) { i, m in
+                    if i > 0 { Text("·") }
+                    switch m {
+                    case .h5: part("5h used", store.limits.fiveHour.map { "\($0.used)%" })
+                    case .wk: part("week", store.limits.weekly.map { "\($0.used)%" })
+                    case .cpu: part("cpu", store.cpu.map { "\(Int($0))%" })
+                    case .gpu: part("gpu", store.gpu.map { "\(Int($0))%" })
+                    case .ram: part("ram", store.ram.map { "\(Int($0))%" })
+                    }
+                }
                 Spacer()
             }
             .font(.system(size: 11, design: .rounded)).foregroundStyle(g.sub)

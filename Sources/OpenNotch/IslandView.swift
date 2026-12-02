@@ -56,7 +56,8 @@ extension AnyTransition {
         return .asymmetric(
             insertion: .opacity.combined(with: .offset(off(6)))
                 .animation(.easeOut(duration: 0.22).delay(0.16)),
-            removal: .opacity.combined(with: .offset(off(4))).animation(.easeIn(duration: 0.12))
+            // Out first and fast, so it's gone before the shape starts closing around it.
+            removal: .opacity.combined(with: .offset(off(4))).animation(.easeOut(duration: 0.1))
         )
     }
 }
@@ -73,7 +74,10 @@ struct IslandFrameLayout: Layout {
     var notchWidth: CGFloat
     var barHeight: CGFloat
     var top: CGFloat
-    var panelWidth: CGFloat?
+    var panelWidth: CGFloat
+    /// Open: the panel sets the shape. Closed: the panel may still be fading out, so it keeps
+    /// its spot (no jumping) but no longer counts toward the shape.
+    var open: Bool
     var edge: DockEdge = .top
     /// Where the bar's centre sits along the edge (nil = the middle).
     var anchor: CGFloat? = nil
@@ -102,21 +106,20 @@ struct IslandFrameLayout: Layout {
         var lo = cx - n / 2 - L, hi = cx + n / 2 + R
         var extraH: CGFloat = 0
 
-        if let pw = panelWidth, let p = sub(.panel) {
-            let w = max(pw, n + 2 * max(L, R))
+        if let p = sub(.panel) {
+            let w = max(panelWidth, n + 2 * max(L, R))
             let h = p.sizeThatFits(ProposedViewSize(width: w, height: nil)).height
             let x = across(w)
             p.place(at: CGPoint(x: x, y: y0 + barHeight), proposal: ProposedViewSize(width: w, height: h))
-            lo = min(lo, x); hi = max(hi, x + w)
-            extraH = h
-        } else if let note = sub(.note) {
+            if open { lo = min(lo, x); hi = max(hi, x + w); extraH = h }
+        }
+        if let note = sub(.note) {
             let s = note.sizeThatFits(.unspecified)
             // At least as wide as the bar, so the shape stays one even block.
             let w = max(s.width, n + 2 * max(L, R))
             let x = across(w)
             note.place(at: CGPoint(x: x + (w - s.width) / 2, y: y0 + barHeight), proposal: ProposedViewSize(s))
-            lo = min(lo, x); hi = max(hi, x + w)
-            extraH = s.height
+            if !open { lo = min(lo, x); hi = max(hi, x + w); extraH = s.height }
         }
         sub(.left)?.place(at: CGPoint(x: cx - n / 2 - L, y: y0), proposal: ProposedViewSize(width: L, height: barHeight))
         sub(.right)?.place(at: CGPoint(x: cx + n / 2, y: y0), proposal: ProposedViewSize(width: R, height: barHeight))
@@ -155,17 +158,19 @@ struct IslandFrameLayout: Layout {
         let mid = (top + bottom) / 2
         var outward: CGFloat = 0
         // The note or panel slides out beside the tab, centred on it (kept on screen).
-        func beside(_ v: LayoutSubview, _ size: CGSize) {
+        func beside(_ v: LayoutSubview, _ size: CGSize, counts: Bool) {
             let h = min(size.height, b.height - 16)
             let y = min(max(mid - h / 2, b.minY + margin), b.maxY - margin - h)
             v.place(at: CGPoint(x: x(tab, size.width), y: y), proposal: ProposedViewSize(width: size.width, height: h))
+            guard counts else { return }
             top = min(top, y); bottom = max(bottom, y + h)
             outward = size.width
         }
-        if let pw = panelWidth, let p = sub(.panel) {
-            beside(p, CGSize(width: pw, height: p.sizeThatFits(ProposedViewSize(width: pw, height: nil)).height))
-        } else if let note = sub(.note) {
-            beside(note, note.sizeThatFits(.unspecified))
+        if let p = sub(.panel) {
+            beside(p, CGSize(width: panelWidth, height: p.sizeThatFits(ProposedViewSize(width: panelWidth, height: nil)).height), counts: open)
+        }
+        if let note = sub(.note) {
+            beside(note, note.sizeThatFits(.unspecified), counts: !open)
         }
         sub(.left)?.place(at: CGPoint(x: x(0, tab), y: cy - n / 2 - L), proposal: ProposedViewSize(width: tab, height: L))
         sub(.right)?.place(at: CGPoint(x: x(0, tab), y: cy + n / 2), proposal: ProposedViewSize(width: tab, height: R))
@@ -209,7 +214,7 @@ struct IslandView: View {
         let radius: CGFloat = open ? 28 : (note != nil ? 20 : (geo.hasNotch ? 13 : geo.barHeight / 2))
 
         IslandFrameLayout(notchWidth: geo.notchWidth, barHeight: geo.barHeight, top: geo.topOffset,
-                          panelWidth: open ? panelWidth : nil, edge: geo.edge,
+                          panelWidth: panelWidth, open: open, edge: geo.edge,
                           anchor: placement.layoutAnchor, pinned: placement.onNotch) {
             background(open: open, glass: glass, radius: radius)
                 .contentShape(Rectangle())
@@ -236,8 +241,9 @@ struct IslandView: View {
                     .layoutValue(key: RoleKey.self, value: .panel)
             }
         }
-        // Opening: a lively spring. Closing: a calm ease with no bounce, so it settles into the notch.
-        .animation(open ? .spring(response: 0.45, dampingFraction: 0.86) : .smooth(duration: 0.34), value: open)
+        // Opening: a lively spring. Closing: the content fades first (0.1 s), then the shape
+        // follows with a calm ease and no bounce, so it settles back into the bar.
+        .animation(open ? .spring(response: 0.45, dampingFraction: 0.86) : .smooth(duration: 0.34).delay(0.08), value: open)
         .animation(note != nil ? .spring(response: 0.45, dampingFraction: 0.86) : .smooth(duration: 0.3), value: note?.id)
         .animation(.spring(response: 0.4, dampingFraction: 0.9), value: settings.left)
         .animation(.spring(response: 0.4, dampingFraction: 0.9), value: settings.right)
@@ -271,7 +277,7 @@ struct IslandView: View {
         }
         // Black leaves quickly as it opens, and comes back only as it's nearly closed, so you
         // never see a big black block grow or shrink.
-        .animation(open ? .easeOut(duration: 0.18) : .easeIn(duration: 0.3), value: open)
+        .animation(open ? .easeOut(duration: 0.18) : .easeIn(duration: 0.3).delay(0.08), value: open)
         .overlay(alignment: fadeAlignment) {
             // The edge it hugs stays black, so the open panel grows out of the bar (and the notch).
             LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: fadeStart, endPoint: fadeEnd)

@@ -61,13 +61,12 @@ final class SessionStore: ObservableObject {
         if isOpen || tickCount % 30 == 0 { now = date }
         if tickCount % 2 == 0 {
             refreshRegistry()
-            let loadItems: Set<BarItem> = [.cpu, .gpu, .ram]
-            let showsLoad = isOpen || (settings.left + settings.right).contains { loadItems.contains($0) }
-            if showsLoad {
-                if let c = stats.cpuPercent(), Int(c) != cpu.map(Int.init) { cpu = c }
-                if let g = stats.gpuPercent(), Int(g) != gpu.map(Int.init) { gpu = g }
-                if let r = stats.ramPercent(), Int(r) != ram.map(Int.init) { ram = r }
-            }
+            // Only measure what's on screen: in the bar, or a meter in the open panel.
+            let bar = Set(settings.left + settings.right)
+            let open = isOpen ? Set(settings.meters) : []
+            if bar.contains(.cpu) || open.contains(.cpu), let c = stats.cpuPercent(), Int(c) != cpu.map(Int.init) { cpu = c }
+            if bar.contains(.gpu) || open.contains(.gpu), let g = stats.gpuPercent(), Int(g) != gpu.map(Int.init) { gpu = g }
+            if bar.contains(.ram) || open.contains(.ram), let r = stats.ramPercent(), Int(r) != ram.map(Int.init) { ram = r }
         }
         if tickCount % 5 == 0 { let l = Limits.read(); if l != limits { limits = l } } // cheap; keeps up with Claude Code refreshing its cache
         if tickCount % 10 == 0 { // pick up Claude Code's refreshed total as soon as it saves it
