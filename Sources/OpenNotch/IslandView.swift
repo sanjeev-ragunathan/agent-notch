@@ -38,9 +38,13 @@ struct NotchGeometry: Equatable {
 }
 
 
+/// How the shape closes; the contents use the same curve so they fold away with it.
+let closeCurve: Animation = .smooth(duration: 0.34)
+
 extension AnyTransition {
-    /// Panel and note content: appear only once the black shape has mostly grown
-    /// (a short fade and a 6 pt drop), and disappear quickly before it shrinks back.
+    /// Panel and note content: appear once the black shape has mostly grown (a short fade and
+    /// a 6 pt drop). On the way out they shrink back into the bar together with the shape, on
+    /// the same curve, fading as they go, so the whole thing folds away as one piece.
     static var contentReveal: AnyTransition { contentReveal(from: .top) }
 
     /// The same reveal, sliding out from whichever edge the island hugs.
@@ -53,10 +57,21 @@ extension AnyTransition {
             case .right: return CGSize(width: d, height: 0)
             }
         }
+        let toward: UnitPoint
+        switch edge {
+        case .top: toward = .top
+        case .bottom: toward = .bottom
+        case .left: toward = .leading
+        case .right: toward = .trailing
+        }
         return .asymmetric(
+            // A touch behind the shape on the way in, a touch ahead of it on the way out.
             insertion: .opacity.combined(with: .offset(off(6)))
-                .animation(.easeOut(duration: 0.22).delay(0.16)),
-            removal: .opacity.combined(with: .offset(off(4))).animation(.easeIn(duration: 0.12))
+                .animation(.easeOut(duration: 0.26).delay(0.2)),
+            // Scale toward the edge on the shape's own curve; the fade is a little quicker
+            // so nothing shows outside the shape as it narrows.
+            removal: AnyTransition.scale(scale: 0.35, anchor: toward).animation(closeCurve)
+                .combined(with: AnyTransition.opacity.animation(.easeOut(duration: 0.12)))
         )
     }
 }
@@ -73,7 +88,10 @@ struct IslandFrameLayout: Layout {
     var notchWidth: CGFloat
     var barHeight: CGFloat
     var top: CGFloat
-    var panelWidth: CGFloat?
+    var panelWidth: CGFloat
+    /// Open: the panel sets the shape. Closed: the panel may still be fading out, so it keeps
+    /// its spot (no jumping) but no longer counts toward the shape.
+    var open: Bool
     var edge: DockEdge = .top
     /// Where the bar's centre sits along the edge (nil = the middle).
     var anchor: CGFloat? = nil
@@ -102,21 +120,20 @@ struct IslandFrameLayout: Layout {
         var lo = cx - n / 2 - L, hi = cx + n / 2 + R
         var extraH: CGFloat = 0
 
-        if let pw = panelWidth, let p = sub(.panel) {
-            let w = max(pw, n + 2 * max(L, R))
+        if let p = sub(.panel) {
+            let w = max(panelWidth, n + 2 * max(L, R))
             let h = p.sizeThatFits(ProposedViewSize(width: w, height: nil)).height
             let x = across(w)
             p.place(at: CGPoint(x: x, y: y0 + barHeight), proposal: ProposedViewSize(width: w, height: h))
-            lo = min(lo, x); hi = max(hi, x + w)
-            extraH = h
-        } else if let note = sub(.note) {
+            if open { lo = min(lo, x); hi = max(hi, x + w); extraH = h }
+        }
+        if let note = sub(.note) {
             let s = note.sizeThatFits(.unspecified)
             // At least as wide as the bar, so the shape stays one even block.
             let w = max(s.width, n + 2 * max(L, R))
             let x = across(w)
             note.place(at: CGPoint(x: x + (w - s.width) / 2, y: y0 + barHeight), proposal: ProposedViewSize(s))
-            lo = min(lo, x); hi = max(hi, x + w)
-            extraH = s.height
+            if !open { lo = min(lo, x); hi = max(hi, x + w); extraH = s.height }
         }
         sub(.left)?.place(at: CGPoint(x: cx - n / 2 - L, y: y0), proposal: ProposedViewSize(width: L, height: barHeight))
         sub(.right)?.place(at: CGPoint(x: cx + n / 2, y: y0), proposal: ProposedViewSize(width: R, height: barHeight))
@@ -155,17 +172,19 @@ struct IslandFrameLayout: Layout {
         let mid = (top + bottom) / 2
         var outward: CGFloat = 0
         // The note or panel slides out beside the tab, centred on it (kept on screen).
-        func beside(_ v: LayoutSubview, _ size: CGSize) {
+        func beside(_ v: LayoutSubview, _ size: CGSize, counts: Bool) {
             let h = min(size.height, b.height - 16)
             let y = min(max(mid - h / 2, b.minY + margin), b.maxY - margin - h)
             v.place(at: CGPoint(x: x(tab, size.width), y: y), proposal: ProposedViewSize(width: size.width, height: h))
+            guard counts else { return }
             top = min(top, y); bottom = max(bottom, y + h)
             outward = size.width
         }
-        if let pw = panelWidth, let p = sub(.panel) {
-            beside(p, CGSize(width: pw, height: p.sizeThatFits(ProposedViewSize(width: pw, height: nil)).height))
-        } else if let note = sub(.note) {
-            beside(note, note.sizeThatFits(.unspecified))
+        if let p = sub(.panel) {
+            beside(p, CGSize(width: panelWidth, height: p.sizeThatFits(ProposedViewSize(width: panelWidth, height: nil)).height), counts: open)
+        }
+        if let note = sub(.note) {
+            beside(note, note.sizeThatFits(.unspecified), counts: !open)
         }
         sub(.left)?.place(at: CGPoint(x: x(0, tab), y: cy - n / 2 - L), proposal: ProposedViewSize(width: tab, height: L))
         sub(.right)?.place(at: CGPoint(x: x(0, tab), y: cy + n / 2), proposal: ProposedViewSize(width: tab, height: R))
@@ -209,7 +228,7 @@ struct IslandView: View {
         let radius: CGFloat = open ? 28 : (note != nil ? 20 : (geo.hasNotch ? 13 : geo.barHeight / 2))
 
         IslandFrameLayout(notchWidth: geo.notchWidth, barHeight: geo.barHeight, top: geo.topOffset,
-                          panelWidth: open ? panelWidth : nil, edge: geo.edge,
+                          panelWidth: panelWidth, open: open, edge: geo.edge,
                           anchor: placement.layoutAnchor, pinned: placement.onNotch) {
             background(open: open, glass: glass, radius: radius)
                 .contentShape(Rectangle())
@@ -232,12 +251,17 @@ struct IslandView: View {
                     .onTapGesture {} // empty panel space shouldn't close it
                     .padding(geo.edge == .bottom ? .bottom : .top, geo.edge.vertical ? 10 : 0)
                     .padding(geo.edge == .bottom ? .top : .bottom, geo.edge == .bottom ? 8 : 0)
+                    // Fade the panel as one picture. Otherwise each layer fades on its own and
+                    // stacked ones (the Needs you cards: solid base, tint, ghost cards behind)
+                    // add up, so they show up early and linger after the rest has gone.
+                    .compositingGroup()
                     .transition(.contentReveal(from: geo.edge))
                     .layoutValue(key: RoleKey.self, value: .panel)
             }
         }
-        // Opening: a lively spring. Closing: a calm ease with no bounce, so it settles into the notch.
-        .animation(open ? .spring(response: 0.45, dampingFraction: 0.86) : .smooth(duration: 0.34), value: open)
+        // Opening: a lively spring. Closing: a calm ease with no bounce; the contents shrink
+        // into the bar along with it.
+        .animation(open ? .spring(response: 0.45, dampingFraction: 0.86) : closeCurve, value: open)
         .animation(note != nil ? .spring(response: 0.45, dampingFraction: 0.86) : .smooth(duration: 0.3), value: note?.id)
         .animation(.spring(response: 0.4, dampingFraction: 0.9), value: settings.left)
         .animation(.spring(response: 0.4, dampingFraction: 0.9), value: settings.right)

@@ -35,6 +35,14 @@ enum DockEdge: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var vertical: Bool { self == .left || self == .right }
 }
+/// The usage meters along the bottom of the panel.
+enum Meter: String, CaseIterable, Identifiable {
+    case h5, wk, cpu, gpu, ram
+    var id: String { rawValue }
+    var label: String {
+        switch self { case .h5: return "5-hour"; case .wk: return "Weekly"; case .cpu: return "CPU"; case .gpu: return "GPU"; case .ram: return "RAM" }
+    }
+}
 /// How it looks on a display without a notch.
 enum NoNotchStyle: String, CaseIterable, Identifiable { case notch, pill; var id: String { rawValue } }
 
@@ -50,7 +58,8 @@ final class AppSettings: ObservableObject {
     @Published var glass: Glass { didSet { save("glass", glass.rawValue) } }
     @Published var openOn: OpenOn { didSet { save("openOn", openOn.rawValue) } }
     @Published var showHeader: Bool { didSet { save("showHeader", showHeader) } }
-    @Published var showUsage: Bool { didSet { save("showUsage", showUsage) } }
+    /// Which usage meters show at the bottom of the panel (in this order).
+    @Published var meters: [Meter] { didSet { save("meters", meters.map(\.rawValue).joined(separator: ",")) } }
     /// Minutes; 0 = never hide idle sessions.
     @Published var hideIdleAfter: Int { didSet { save("hideIdleAfter", hideIdleAfter) } }
     @Published var newTokensOnly: Bool { didSet { save("newTokensOnly", newTokensOnly) } }
@@ -80,7 +89,12 @@ final class AppSettings: ObservableObject {
         glass = Glass(rawValue: d.string(forKey: "glass") ?? "") ?? .smoke
         openOn = OpenOn(rawValue: d.string(forKey: "openOn") ?? "") ?? .click
         showHeader = d.object(forKey: "showHeader") as? Bool ?? false
-        showUsage = d.object(forKey: "showUsage") as? Bool ?? true
+        if let s = d.string(forKey: "meters") {
+            meters = s.split(separator: ",").compactMap { Meter(rawValue: String($0)) }
+        } else {
+            // Before per-meter switches there was one switch for the whole row.
+            meters = (d.object(forKey: "showUsage") as? Bool ?? true) ? Meter.allCases : []
+        }
         hideIdleAfter = d.object(forKey: "hideIdleAfter") as? Int ?? 0
         newTokensOnly = d.object(forKey: "newTokensOnly") as? Bool ?? false
         sound = d.object(forKey: "sound") as? Bool ?? false
@@ -109,6 +123,11 @@ final class AppSettings: ObservableObject {
         let all = (d.dictionary(forKey: "placements") as? [String: Double] ?? [:]).filter { !$0.key.hasPrefix("\(position.rawValue)@") }
         d.set(all, forKey: "placements")
         placementResets += 1
+    }
+
+    func shows(_ m: Meter) -> Bool { meters.contains(m) }
+    func setMeter(_ m: Meter, _ on: Bool) {
+        meters = Meter.allCases.filter { $0 == m ? on : meters.contains($0) }
     }
 
     var unusedItems: [BarItem] { BarItem.allCases.filter { !left.contains($0) && !right.contains($0) } }
