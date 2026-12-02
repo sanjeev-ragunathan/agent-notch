@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if demo { store.injectDemo() }
         Installer.installHelpers()
         Installer.migrateLegacy()
+        Installer.upgradeStatusLine()
         store.start()
         Updater.shared.start()
 

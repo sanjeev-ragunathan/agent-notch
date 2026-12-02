@@ -367,7 +367,11 @@ struct UsageStrip: View {
     var sourceLine: String {
         let l = store.limits
         guard l.source != "none" else { return "Limits: no data yet. They appear after your next Claude Code reply in a terminal." }
-        return "Limits from \(l.source), updated \(Fmt.since(l.asOf, now: store.now)) ago"
+        let line = "Limits from \(l.source), updated \(Fmt.since(l.asOf, now: store.now)) ago"
+        // Only a terminal Claude Code session keeps them fresh (the desktop app and editor
+        // extensions don't run status lines), so say so once they're old.
+        guard let at = l.asOf, store.now.timeIntervalSince(at) > 30 * 60 else { return line }
+        return line + ". They refresh while Claude Code runs in a terminal."
     }
     /// Percent used, with a bar that turns red past 85%.
     func meter(_ title: String, _ v: Double?, _ c: Color, sub: String?) -> some View {
