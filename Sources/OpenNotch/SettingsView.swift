@@ -248,6 +248,10 @@ private struct PanelPane: View {
                     Text("Meters at the bottom")
                     Text("Usage limits and how busy your Mac is. Turn them all off to hide the row.")
                 }
+                Toggle(isOn: $settings.freshLimits) {
+                    Text("Refresh limits after each reply")
+                    Text("Runs Claude Code's /usage in the background, so the 5-hour and weekly numbers stay current from any app (terminal, desktop or editor). Uses no tokens. Off: they update only from terminal sessions.")
+                }
                 Picker("Hide sessions idle for over", selection: $settings.hideIdleAfter) {
                     Text("30 min").tag(30)
                     Text("2 h").tag(120)

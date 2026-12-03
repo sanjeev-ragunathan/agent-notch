@@ -2,7 +2,9 @@ import Foundation
 
 /// 5-hour and weekly plan usage.
 /// 1. Status line snapshot (documented `rate_limits` object), saved by our status line script.
-/// 2. Fallback: Claude Code's own cache in ~/.claude.json (undocumented, read-only).
+///    Only terminal sessions run status lines.
+/// 2. Claude Code's `/usage`, run in the background after any session replies (UsageProbe).
+/// 3. Fallback: Claude Code's own cache in ~/.claude.json (undocumented, read-only).
 /// Whichever is newer wins; each value says where it came from.
 struct LimitWindow: Equatable {
     var usedPercent: Double
@@ -25,13 +27,14 @@ struct LimitWindow: Equatable {
 struct Limits: Equatable {
     var fiveHour: LimitWindow?
     var weekly: LimitWindow?
-    var source: String = "none"   // "status line" | "Claude Code cache" | "none"
+    var source: String = "none"   // "status line" | "Claude Code /usage" | "Claude Code cache" | "none"
     var asOf: Date?
 
     static func read() -> Limits {
-        let a = fromStatusLine()
-        let b = fromClaudeCache()
-        let pick = [a, b].compactMap { $0 }.max { ($0.asOf ?? .distantPast) < ($1.asOf ?? .distantPast) }
+        let a = fromSnapshot(Paths.statusLineSnapshot, source: "status line")
+        let b = fromSnapshot(Paths.usageSnapshot, source: "Claude Code /usage")
+        let c = fromClaudeCache()
+        let pick = [a, b, c].compactMap { $0 }.max { ($0.asOf ?? .distantPast) < ($1.asOf ?? .distantPast) }
         var l = pick ?? Limits()
         // Past its reset time the saved number is stale: a fresh window started at 0% used.
         for kp in [\Limits.fiveHour, \Limits.weekly] {
@@ -42,8 +45,8 @@ struct Limits: Equatable {
         return l
     }
 
-    private static func fromStatusLine() -> Limits? {
-        let url = Paths.statusLineSnapshot
+    /// A file holding a status-line-shaped `rate_limits` object.
+    private static func fromSnapshot(_ url: URL, source: String) -> Limits? {
         guard let data = try? Data(contentsOf: url),
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let rl = j["rate_limits"] as? [String: Any] else { return nil }
@@ -53,7 +56,7 @@ struct Limits: Equatable {
             return LimitWindow(usedPercent: used, resetsAt: reset)
         }
         let mtime = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        let l = Limits(fiveHour: win("five_hour"), weekly: win("seven_day"), source: "status line", asOf: mtime)
+        let l = Limits(fiveHour: win("five_hour"), weekly: win("seven_day"), source: source, asOf: mtime)
         return (l.fiveHour == nil && l.weekly == nil) ? nil : l
     }
 

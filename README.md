@@ -124,12 +124,12 @@ Everything is read locally. **Nothing about you leaves your Mac**: no account, n
 | Subagents running | `SubagentStart` / `SubagentStop` hooks. |
 | Session names | Claude Code's live session list (`~/.claude/sessions`) and the hooks' `session_title`. |
 | Tokens per session, today, all-time | Transcripts in `~/.claude/projects`. Only new lines are read, so it stays light even with gigabytes of history. Each message is counted once. |
-| 5-hour and weekly used | The `rate_limits` data Claude Code passes to status lines, saved by a tiny status line script that prints nothing. If you already had a status line, it keeps working. Falls back to Claude Code's local usage cache. |
+| 5-hour and weekly used | A few seconds after any Claude Code session replies (terminal, desktop app or editor), OpenNotch runs Claude Code's own `/usage` in the background: no prompt, no tokens, nothing added to your history, at most once a minute. Also the `rate_limits` data Claude Code passes to status lines (terminal sessions), saved by a tiny status line script that prints nothing; if you already had a status line, it keeps working. Falls back to Claude Code's local usage cache. Pro, Max and Ultra plans. |
 | CPU, GPU | macOS host statistics and the GPU's own counters. No admin password. |
 
 **What connecting changes:** OpenNotch backs up `~/.claude/settings.json`, then merges in nine async hooks and a status line. Your other settings and hooks are untouched. **Settings → General → Remove hooks**, or `./uninstall.sh`, puts everything back.
 
-**What it can't see:** regular chats in the Claude desktop app and on claude.ai, because nothing about them is stored on your Mac. Claude Code sessions anywhere (terminal, editors, the desktop app's Code tab) all show up.
+**What it can't see:** regular chats in the Claude desktop app and on claude.ai, because nothing about them is stored on your Mac. Claude Code sessions anywhere (terminal, editors, the desktop app's Code tab) all show up. The background `/usage` run isn't a documented Claude Code feature, so if it ever stops working the numbers fall back to the status line (terminal sessions) and the panel says how old they are. **Settings → Panel → Refresh limits after each reply** turns it off.
 
 ---
 

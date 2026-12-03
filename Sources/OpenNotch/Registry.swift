@@ -25,6 +25,7 @@ enum Registry {
                   let sid = j["sessionId"] as? String else { continue }
             let pid = Int32((j["pid"] as? Int) ?? Int(f.deletingPathExtension().lastPathComponent) ?? 0)
             guard pid > 0, kill(pid, 0) == 0 else { continue } // process gone
+            if OwnProcesses.contains(pid) { continue } // our own background /usage run
             func date(_ k: String) -> Date? { (j[k] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) } }
             out.append(RegistryEntry(pid: pid, sessionId: sid, cwd: j["cwd"] as? String ?? "",
                                      name: j["name"] as? String, entrypoint: j["entrypoint"] as? String,

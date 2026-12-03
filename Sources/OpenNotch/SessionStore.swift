@@ -45,6 +45,11 @@ final class SessionStore: ObservableObject {
         spool.start()
         refreshRegistry()
         limits = Limits.read()
+        UsageProbe.shared.onSaved = { [weak self] in
+            guard let self else { return }
+            let l = Limits.read(); if l != self.limits { self.limits = l }
+        }
+        if wantsFreshLimits { UsageProbe.shared.request(after: 2) }
         _ = stats.cpuPercent()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -68,7 +73,11 @@ final class SessionStore: ObservableObject {
             if bar.contains(.gpu) || open.contains(.gpu), let g = stats.gpuPercent(), Int(g) != gpu.map(Int.init) { gpu = g }
             if bar.contains(.ram) || open.contains(.ram), let r = stats.ramPercent(), Int(r) != ram.map(Int.init) { ram = r }
         }
-        if tickCount % 5 == 0 { let l = Limits.read(); if l != limits { limits = l } } // cheap; keeps up with Claude Code refreshing its cache
+        if tickCount % 5 == 0 { let l = Limits.read(); if l != limits { limits = l } }
+        // Long turns without a reply yet still use up the limits: refresh every 5 minutes meanwhile.
+        if tickCount % 300 == 0, wantsFreshLimits, sessions.values.contains(where: { $0.state == .working }) {
+            UsageProbe.shared.request(after: 0)
+        } // cheap; keeps up with Claude Code refreshing its cache
         if tickCount % 10 == 0 { // pick up Claude Code's refreshed total as soon as it saves it
             let saved = (try? Paths.claudeStatsCache.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
             if saved != statsCache?.savedAt { statsCache = StatsCache.read(); recomputeTotals() }
@@ -256,6 +265,8 @@ final class SessionStore: ObservableObject {
         }
         sessions[ev.sessionId] = s
         if before != .waiting && s.state == .waiting { announce(s, celebrate: before == .working) }
+        // A reply just finished somewhere: its usage is counted, so fetch fresh limits.
+        if ev.name == "Stop" && wantsFreshLimits { UsageProbe.shared.request(after: 3) }
     }
 
     private func announce(_ s: Session, celebrate: Bool) {
@@ -270,7 +281,20 @@ final class SessionStore: ObservableObject {
     // MARK: - Actions
 
     func toggleOpen() { setOpen(!isOpen) }
+    /// Limits are on screen (bar or panel) and fresh ones are wanted (Settings).
+    var wantsFreshLimits: Bool {
+        guard settings.freshLimits else { return false }
+        // Split up so CI's compiler can type-check it in time.
+        let bar: Set<BarItem> = Set(settings.left).union(settings.right)
+        if bar.contains(.h5) || bar.contains(.wk) { return true }
+        let meters: [Meter] = settings.meters
+        return meters.contains(.h5) || meters.contains(.wk)
+    }
+
     func setOpen(_ open: Bool) {
+        if open, wantsFreshLimits, Date().timeIntervalSince(limits.asOf ?? .distantPast) > 60 {
+            UsageProbe.shared.request(after: 0)
+        }
         isOpen = open
         if open { noteSessionId = nil; now = Date() } else { fanned = false }
     }
