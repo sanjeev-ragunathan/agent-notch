@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Settings no longer make the notch jump:** changing a display, the Spaces option or the no-notch look used to rebuild every bar, so they all blinked and jumped. Now only a bar that really changes is rebuilt (moving it to another edge, or Reset position, still moves it).
 - **On every display you want** ([#14](https://github.com/sanjeev-ragunathan/opennotch/issues/14)): Settings → General → Displays has a switch for each connected display. The main display is on by default (the built-in one with the notch, or the one with the menu bar); turn on extended displays and each gets its own bar. The panel opens on the display you click (the shortcut and menu open it where the mouse is). Replaces "Use on Macs without a notch".
 - **Needs you looks like a stack again:** the cards waiting behind the front one are as tall as it and peek out below, so the stack shows whatever the card's height.
 - **5-hour and weekly limits stay fresh from any app** ([#12](https://github.com/sanjeev-ragunathan/opennotch/issues/12)): a few seconds after any Claude Code session replies, in the terminal, the desktop app or an editor, OpenNotch runs Claude Code's own `/usage` in the background (no tokens, nothing saved to your history, at most once a minute) and shows the result. Also when you open the panel and every 5 minutes during long turns. Settings → Panel → Refresh limits after each reply turns it off. A new terminal session also no longer wipes the last numbers before its first reply.

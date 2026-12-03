@@ -44,13 +44,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { Updater.shared.start() }
         }.store(in: &cancellables)
         settings.$stayOnSpaces.dropFirst().sink { [weak self] _ in
-            DispatchQueue.main.async { self?.notch.show() }
+            DispatchQueue.main.async { self?.notch.applySpaces() }
         }.store(in: &cancellables)
         settings.$position.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.notch.show() }
         }.store(in: &cancellables)
         settings.$placementResets.dropFirst().sink { [weak self] _ in
-            DispatchQueue.main.async { self?.notch.show() }
+            DispatchQueue.main.async { self?.notch.show(rebuild: true) }
         }.store(in: &cancellables)
         settings.$noNotchStyle.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.notch.show() }

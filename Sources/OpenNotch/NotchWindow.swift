@@ -45,18 +45,31 @@ final class NotchWindowController {
         store.pickDisplay = { [weak self] in self?.displayToOpen() }
     }
 
-    func show() {
-        windows.forEach { $0.close() }
-        windows = Displays.shown(settings).map { screen in
+    /// Brings the bars in line with Settings and the connected displays. A bar whose display,
+    /// edge and look haven't changed is left alone, so changing a setting doesn't make every
+    /// bar vanish and come back. `rebuild` starts them all fresh (Reset position).
+    func show(rebuild: Bool = false) {
+        var next: [NotchScreenWindow] = []
+        for screen in Displays.shown(settings) {
+            let sig = NotchScreenWindow.signature(screen, settings)
+            if !rebuild, let w = windows.first(where: { $0.display == screen.stableKey }), w.signature == sig {
+                next.append(w)
+                continue
+            }
             let w = NotchScreenWindow(screen: screen, store: store, settings: settings)
             w.show()
-            return w
+            next.append(w)
         }
+        for w in windows where !next.contains(where: { $0 === w }) { w.close() }
+        windows = next
         // The display the panel was open on is gone: close it.
         if store.isOpen, let d = store.openDisplay, !windows.contains(where: { $0.display == d }) {
             store.setOpen(false)
         }
     }
+
+    /// Stay visible while switching Spaces: move the bars in place, no rebuild.
+    func applySpaces() { windows.forEach { $0.applySpaces() } }
 
     /// The menu or the shortcut opens the panel on the display the mouse is on, else the main one.
     private func displayToOpen() -> String? {
@@ -83,9 +96,20 @@ final class NotchScreenWindow {
     private let screen: NSScreen
     let display: String
 
+    /// What the bar was built from; a different signature needs a new window.
+    let signature: String
+
+    /// Everything that changes where the bar sits or how it's shaped on this display.
+    static func signature(_ screen: NSScreen, _ settings: AppSettings) -> String {
+        let notched = screen.safeAreaInsets.top > 0
+        return [screen.stableKey, "\(screen.frame)", "\(screen.visibleFrame)", "\(screen.safeAreaInsets.top)",
+                settings.position.rawValue, notched ? "notch" : settings.noNotchStyle.rawValue].joined(separator: "|")
+    }
+
     init(screen: NSScreen, store: SessionStore, settings: AppSettings) {
         self.screen = screen
         self.display = screen.stableKey
+        self.signature = Self.signature(screen, settings)
         self.store = store
         self.settings = settings
     }
@@ -102,6 +126,11 @@ final class NotchScreenWindow {
             p.orderOut(nil)
         }
         panel = nil
+    }
+
+    func applySpaces() {
+        guard let p = panel else { return }
+        if settings.stayOnSpaces { NotchSpace.shared.attach(p) } else { NotchSpace.shared.detach(p) }
     }
 
     func show() {
