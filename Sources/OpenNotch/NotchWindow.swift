@@ -12,8 +12,65 @@ final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+/// Which displays show the notch. By default only the main one: the built-in display with
+/// the notch, or (on Macs without one, or with the lid closed) the display with the menu bar.
+/// Settings can switch any connected display on or off; those choices are kept per display.
+@MainActor
+enum Displays {
+    static var main: NSScreen? {
+        NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.screens.first
+    }
+
+    static func isMain(_ s: NSScreen) -> Bool { main?.stableKey == s.stableKey }
+
+    static func isOn(_ s: NSScreen, _ settings: AppSettings) -> Bool {
+        if let choice = settings.displayChoices[s.stableKey] { return choice }
+        guard isMain(s) else { return false }
+        return s.safeAreaInsets.top > 0 || settings.externalDisplays
+    }
+
+    static func shown(_ settings: AppSettings) -> [NSScreen] { NSScreen.screens.filter { isOn($0, settings) } }
+}
+
+/// One bar on each display that's switched on. The panel opens on one display at a time.
 @MainActor
 final class NotchWindowController {
+    private let store: SessionStore
+    private let settings: AppSettings
+    private var windows: [NotchScreenWindow] = []
+
+    init(store: SessionStore, settings: AppSettings) {
+        self.store = store
+        self.settings = settings
+        store.pickDisplay = { [weak self] in self?.displayToOpen() }
+    }
+
+    func show() {
+        windows.forEach { $0.close() }
+        windows = Displays.shown(settings).map { screen in
+            let w = NotchScreenWindow(screen: screen, store: store, settings: settings)
+            w.show()
+            return w
+        }
+        // The display the panel was open on is gone: close it.
+        if store.isOpen, let d = store.openDisplay, !windows.contains(where: { $0.display == d }) {
+            store.setOpen(false)
+        }
+    }
+
+    /// The menu or the shortcut opens the panel on the display the mouse is on, else the main one.
+    private func displayToOpen() -> String? {
+        let keys = windows.map(\.display)
+        let mouse = NSEvent.mouseLocation
+        if let s = NSScreen.screens.first(where: { $0.frame.contains(mouse) }), keys.contains(s.stableKey) { return s.stableKey }
+        if let m = Displays.main?.stableKey, keys.contains(m) { return m }
+        return keys.first
+    }
+}
+
+/// The bar and panel on one display.
+@MainActor
+final class NotchScreenWindow {
     private let store: SessionStore
     private let settings: AppSettings
     private var panel: NotchPanel?
@@ -23,21 +80,32 @@ final class NotchWindowController {
     private var hoverWork: DispatchWorkItem?
     private let size = NSSize(width: 820, height: 720)
 
-    init(store: SessionStore, settings: AppSettings) {
+    private let screen: NSScreen
+    let display: String
+
+    init(screen: NSScreen, store: SessionStore, settings: AppSettings) {
+        self.screen = screen
+        self.display = screen.stableKey
         self.store = store
         self.settings = settings
     }
 
-    private func targetScreen() -> NSScreen? {
-        if let notched = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) { return notched }
-        return settings.externalDisplays ? (NSScreen.main ?? NSScreen.screens.first) : nil
+    /// Open on this display.
+    private var openHere: Bool { store.isOpen && store.openDisplay == display }
+
+    func close() {
+        monitors.forEach { NSEvent.removeMonitor($0) }
+        monitors = []
+        hoverWork?.cancel()
+        if let p = panel {
+            NotchSpace.shared.detach(p)
+            p.orderOut(nil)
+        }
+        panel = nil
     }
 
     func show() {
-        if let old = panel { NotchSpace.shared.detach(old) }
-        panel?.orderOut(nil)
-        panel = nil
-        guard let screen = targetScreen() else { return }
+        close()
         let edge = settings.position
         let geo = NotchGeometry.of(screen, noNotch: settings.noNotchStyle, edge: edge)
         // The window runs the whole length of the edge, so the bar can be dragged anywhere on it.
@@ -67,7 +135,7 @@ final class NotchWindowController {
             }
             freeGeo = NotchGeometry(hasNotch: true, notchWidth: NotchGeometry.edgeGap, barHeight: geo.barHeight, topOffset: 0, edge: .top)
         }
-        let display = screen.stableKey
+        let display = self.display
         let placement = Placement(notchGeo: notchCenter != nil ? geo : nil, notchCenter: notchCenter, freeGeo: freeGeo,
                                   length: edge.vertical ? size.height : size.width,
                                   saved: settings.savedPlacement(edge, display: display))
@@ -88,10 +156,10 @@ final class NotchWindowController {
         p.acceptsMouseMovedEvents = true
 
         let root = VStack(spacing: 0) {
-            IslandView(store: store, settings: settings, placement: placement, onRect: { [weak self] rect in
+            IslandView(store: store, settings: settings, placement: placement, display: display, onRect: { [weak self] rect in
                 guard let self else { return }
                 self.islandRect = rect
-                if !self.store.isOpen { placement.barLength = edge.vertical ? rect.height : rect.width }
+                if !self.openHere { placement.barLength = edge.vertical ? rect.height : rect.width }
             })
             Spacer(minLength: 0)
         }
@@ -137,11 +205,13 @@ final class NotchWindowController {
         guard settings.openOn == .hover else { return }
         hoverWork?.cancel()
         let open = inside
-        guard open != store.isOpen else { return }
+        guard open != openHere else { return }
+        // Leaving this bar only closes the panel if it's open here.
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                if self.screenRect().contains(NSEvent.mouseLocation) == open { self.store.setOpen(open) }
+                guard self.screenRect().contains(NSEvent.mouseLocation) == open, open != self.openHere else { return }
+                self.store.setOpen(open, on: self.display)
             }
         }
         hoverWork = work
@@ -149,6 +219,6 @@ final class NotchWindowController {
     }
 
     private func clickedElsewhere() {
-        if store.isOpen && !screenRect().contains(NSEvent.mouseLocation) { store.setOpen(false) }
+        if openHere && !screenRect().contains(NSEvent.mouseLocation) { store.setOpen(false) }
     }
 }

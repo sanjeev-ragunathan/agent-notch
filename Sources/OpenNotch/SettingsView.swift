@@ -306,22 +306,13 @@ private struct GeneralPane: View {
                     Text("Moved it?")
                     Text("Puts it back in the default spot on this edge.")
                 }
-                Toggle(isOn: $settings.externalDisplays) {
-                    Text("Use on Macs without a notch")
-                    Text("Shows OpenNotch at the top centre of the main display.")
-                }
-                if settings.externalDisplays {
-                    Picker("Without a notch, look like", selection: $settings.noNotchStyle) {
-                        Text("A notch").tag(NoNotchStyle.notch)
-                        Text("A floating pill").tag(NoNotchStyle.pill)
-                    }
-                }
                 Toggle(isOn: $settings.stayOnSpaces) {
                     Text("Stay visible while switching Spaces")
                     Text("Keeps the notch in place when you swipe between desktops or full-screen apps, like the menu bar. Uses a private macOS feature; turn off if anything looks wrong.")
                 }
                 LabeledContent("Toggle panel", value: "⌥⌘N")
             }
+            DisplaysSection(settings: settings)
             Section {
                 Picker(selection: $settings.doneClearsAfter) {
                     Text("Until I open it or reply").tag(0)
@@ -377,6 +368,53 @@ private struct UpdateRow: View {
             } else {
                 Button("Check now") { Task { await updater.check(userInitiated: true) } }.disabled(updater.busy)
             }
+        }
+    }
+}
+
+/// One switch per connected display. The main display is on by default, the others off.
+private struct DisplaysSection: View {
+    @ObservedObject var settings: AppSettings
+    @StateObject private var list = ScreenList()
+    private var screens: [NSScreen] { list.screens }
+
+    var body: some View {
+        Section {
+            ForEach(screens, id: \.stableKey) { s in
+                Toggle(isOn: Binding(get: { Displays.isOn(s, settings) },
+                                     set: { settings.displayChoices[s.stableKey] = $0 })) {
+                    Text(s.localizedName)
+                    Text(detail(s))
+                }
+            }
+            if !screens.contains(where: { Displays.isOn($0, settings) }) {
+                Text("OpenNotch is hidden on every display. It's still in the menu bar.")
+                    .foregroundStyle(.secondary)
+            }
+            Picker("On displays without a notch, look like", selection: $settings.noNotchStyle) {
+                Text("A notch").tag(NoNotchStyle.notch)
+                Text("A floating pill").tag(NoNotchStyle.pill)
+            }
+        } header: {
+            Text("Displays")
+        }
+    }
+
+    private func detail(_ s: NSScreen) -> String {
+        let notch = s.safeAreaInsets.top > 0
+        if Displays.isMain(s) { return notch ? "Main display, with the notch" : "Main display, with the menu bar" }
+        return "Extended display. The panel opens on the display you click."
+    }
+}
+
+/// Connected displays, updated when one is plugged in or removed.
+@MainActor
+private final class ScreenList: ObservableObject {
+    @Published private(set) var screens = NSScreen.screens
+    private var observer: Any?
+    init() {
+        observer = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.screens = NSScreen.screens }
         }
     }
 }

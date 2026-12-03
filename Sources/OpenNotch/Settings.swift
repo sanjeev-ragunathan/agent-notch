@@ -67,6 +67,9 @@ final class AppSettings: ObservableObject {
     @Published var newTokensOnly: Bool { didSet { save("newTokensOnly", newTokensOnly) } }
     @Published var sound: Bool { didSet { save("sound", sound) } }
     @Published var externalDisplays: Bool { didSet { save("externalDisplays", externalDisplays) } }
+    /// Displays switched on or off by hand (by display key). The rest follow the default:
+    /// only the main display (see `Displays`).
+    @Published var displayChoices: [String: Bool] { didSet { save("displayChoices", displayChoices) } }
     @Published var position: DockEdge { didSet { save("position", position.rawValue) } }
     @Published var noNotchStyle: NoNotchStyle { didSet { save("noNotchStyle", noNotchStyle.rawValue) } }
     /// Keep the notch visible while swiping between Spaces / full-screen apps.
@@ -102,6 +105,7 @@ final class AppSettings: ObservableObject {
         newTokensOnly = d.object(forKey: "newTokensOnly") as? Bool ?? false
         sound = d.object(forKey: "sound") as? Bool ?? false
         externalDisplays = d.object(forKey: "externalDisplays") as? Bool ?? true
+        displayChoices = d.dictionary(forKey: "displayChoices") as? [String: Bool] ?? [:]
         position = DockEdge(rawValue: d.string(forKey: "position") ?? "") ?? .top
         noNotchStyle = NoNotchStyle(rawValue: d.string(forKey: "noNotchStyle") ?? "") ?? .notch
         stayOnSpaces = d.object(forKey: "stayOnSpaces") as? Bool ?? true

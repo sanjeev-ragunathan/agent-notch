@@ -58,6 +58,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settings.$externalDisplays.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.notch.show() }
         }.store(in: &cancellables)
+        settings.$displayChoices.dropFirst().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.notch.show() }
+        }.store(in: &cancellables)
         store.objectWillChange
             .throttle(for: .seconds(1), scheduler: RunLoop.main, latest: true)
             .sink { [weak self] _ in self?.refreshStatusIcon() }
