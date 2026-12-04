@@ -201,11 +201,14 @@ struct IslandView: View {
     @ObservedObject var placement: Placement
     var onRect: (CGRect) -> Void = { _ in }
     var snapshot = false
+    /// The display this bar is on (nil in snapshots).
+    var display: String?
 
     private var geo: NotchGeometry { placement.geo }
 
-    init(store: SessionStore, settings: AppSettings, placement: Placement, onRect: @escaping (CGRect) -> Void = { _ in }) {
+    init(store: SessionStore, settings: AppSettings, placement: Placement, display: String? = nil, onRect: @escaping (CGRect) -> Void = { _ in }) {
         self.store = store
+        self.display = display
         self.settings = settings
         self.placement = placement
         self.onRect = onRect
@@ -222,7 +225,7 @@ struct IslandView: View {
     private var panelWidth: CGFloat { settings.layout == .stack ? 520 : 440 }
 
     var body: some View {
-        let open = store.isOpen
+        let open = store.openHere(display)
         let note = open ? nil : store.session(store.noteSessionId)
         let glass = GlassStyle.of(settings.glass)
         let radius: CGFloat = open ? 28 : (note != nil ? 20 : (geo.hasNotch ? 13 : geo.barHeight / 2))
@@ -232,7 +235,7 @@ struct IslandView: View {
                           anchor: placement.layoutAnchor, pinned: placement.onNotch) {
             background(open: open, glass: glass, radius: radius)
                 .contentShape(Rectangle())
-                .onTapGesture { if !open || settings.openOn == .click { store.toggleOpen() } }
+                .onTapGesture { if !open || settings.openOn == .click { store.toggleOpen(on: display) } }
                 .simultaneousGesture(drag, including: open ? .subviews : .all)
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }, action: { onRect($0) })
                 .layoutValue(key: RoleKey.self, value: .background)
@@ -274,7 +277,7 @@ struct IslandView: View {
         DragGesture(minimumDistance: 4, coordinateSpace: .global)
             .onChanged { v in
                 guard !snapshot else { return }
-                if !placement.dragging && store.isOpen { store.setOpen(false) }
+                if !placement.dragging && store.openHere(display) { store.setOpen(false) }
                 placement.drag(by: geo.edge.vertical ? v.translation.height : v.translation.width)
             }
             .onEnded { _ in placement.endDrag() }
@@ -342,7 +345,7 @@ struct IslandView: View {
         .fixedSize()
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
-        .onTapGesture { if !open || settings.openOn == .click { store.toggleOpen() } }
+        .onTapGesture { if !open || settings.openOn == .click { store.toggleOpen(on: display) } }
         .simultaneousGesture(drag)
     }
 
@@ -356,7 +359,7 @@ struct IslandView: View {
         .fixedSize()
         .frame(maxHeight: .infinity)
         .contentShape(Rectangle())
-        .onTapGesture { if !open || settings.openOn == .click { store.toggleOpen() } }
+        .onTapGesture { if !open || settings.openOn == .click { store.toggleOpen(on: display) } }
         .simultaneousGesture(drag)
     }
 

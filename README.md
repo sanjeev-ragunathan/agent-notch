@@ -41,6 +41,8 @@ You choose what sits left and right of the camera.
 
 On a Mac without a notch (MacBook Air M1, iMac, an external display), OpenNotch draws its own: solid black, attached to the top edge, with a small gap where a camera would be. It has the same bar, note and panel. Prefer it floating? Choose **A floating pill** in Settings → General.
 
+**More than one display?** Settings → General → Displays has a switch for each connected display. The main one (the built-in display with the notch, or the one with the menu bar) is on by default; turn on any others and each gets its own bar. The panel opens on the display you click, and each display remembers where you dragged its bar.
+
 ### Any edge you like
 
 | <img src="docs/snapshots/edge-bottom.png" width="420" alt="Docked to the bottom edge"> | <img src="docs/snapshots/edge-left-note.png" width="300" alt="Docked to the left edge, with a note"> |

@@ -19,6 +19,10 @@ final class SessionStore: ObservableObject {
 
     // UI state shared by the bar and the panel
     @Published var isOpen = false
+    /// The display the panel is open on (a display key); nil before it's first opened.
+    @Published private(set) var openDisplay: String?
+    /// Which display to open on when none is given (menu, shortcut): set by the window controller.
+    var pickDisplay: () -> String? = { nil }
     @Published var noteSessionId: String?
     @Published var focusId: String?
     @Published var fanned = false
@@ -280,7 +284,14 @@ final class SessionStore: ObservableObject {
 
     // MARK: - Actions
 
-    func toggleOpen() { setOpen(!isOpen) }
+    /// Open on this display (nil = any display, e.g. snapshots).
+    func openHere(_ display: String?) -> Bool {
+        isOpen && (display == nil || openDisplay == nil || openDisplay == display)
+    }
+    /// Clicking a bar on another display moves the panel there.
+    func toggleOpen(on display: String? = nil) {
+        if openHere(display) { setOpen(false) } else { setOpen(true, on: display) }
+    }
     /// Limits are on screen (bar or panel) and fresh ones are wanted (Settings).
     var wantsFreshLimits: Bool {
         guard settings.freshLimits else { return false }
@@ -291,7 +302,8 @@ final class SessionStore: ObservableObject {
         return meters.contains(.h5) || meters.contains(.wk)
     }
 
-    func setOpen(_ open: Bool) {
+    func setOpen(_ open: Bool, on display: String? = nil) {
+        if open { openDisplay = display ?? pickDisplay() }
         if open, wantsFreshLimits, Date().timeIntervalSince(limits.asOf ?? .distantPast) > 60 {
             UsageProbe.shared.request(after: 0)
         }
