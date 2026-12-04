@@ -68,9 +68,6 @@ final class NotchWindowController {
         }
     }
 
-    /// Stay visible while switching Spaces: move the bars in place, no rebuild.
-    func applySpaces() { windows.forEach { $0.applySpaces() } }
-
     /// The menu or the shortcut opens the panel on the display the mouse is on, else the main one.
     private func displayToOpen() -> String? {
         let keys = windows.map(\.display)
@@ -126,11 +123,6 @@ final class NotchScreenWindow {
             p.orderOut(nil)
         }
         panel = nil
-    }
-
-    func applySpaces() {
-        guard let p = panel else { return }
-        if settings.stayOnSpaces { NotchSpace.shared.attach(p) } else { NotchSpace.shared.detach(p) }
     }
 
     func show() {

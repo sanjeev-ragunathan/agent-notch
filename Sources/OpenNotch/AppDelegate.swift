@@ -44,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { Updater.shared.start() }
         }.store(in: &cancellables)
         settings.$stayOnSpaces.dropFirst().sink { [weak self] _ in
-            DispatchQueue.main.async { self?.notch.applySpaces() }
+            DispatchQueue.main.async { self?.notch.show(rebuild: true) } // a fresh window: moving one in place leaves it blinking on Space switches
         }.store(in: &cancellables)
         settings.$position.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.notch.show() }
